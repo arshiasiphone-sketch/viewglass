@@ -355,9 +355,9 @@
       for (let i = 0; i < sceneStates.length; i += 1) {
         const state = sceneStates[i];
         const delta = p - stationProgress(i);
-        const depth = delta * DEPTH_UNIT; // >0 means the camera has passed it
+        const rawDepth = delta * DEPTH_UNIT; // >0 means the camera has passed it
 
-        const distance = Math.abs(depth);
+        const distance = Math.abs(rawDepth);
         // Hold the copy while the camera dwells, then clear it well before
         // the halfway point: the travel between stations is the room's
         // moment, never a double-exposure of two sections.
@@ -366,10 +366,20 @@
         // Landing layer: fully opaque while the station holds, then lowering
         // as scroll moves away so the room returns. --land is the alpha value
         // itself; text then sits on a solid page, not on the moving room.
-        const land = 1 - smoothstep(SPACING * 0.22, SPACING * 0.62, distance);
+        const HOLD = SPACING * 0.22;
+        const land = 1 - smoothstep(HOLD, SPACING * 0.62, distance);
         state.element.style.setProperty('--land', land.toFixed(3));
 
-        const visible = fade > 0.005 && depth < SPACING * 0.42;
+        // While the landing layer is opaque the station is a full-bleed page:
+        // perspective travel (and lateral drift) only begins once the lock
+        // starts to release. Without this, stopping a hair off a station left
+        // the white page shrunk inside the viewport with the 3D room peeking
+        // out beneath and beside it.
+        const travel = Math.max(0, distance - HOLD);
+        const depth = Math.sign(rawDepth) * travel;
+        const landStill = land > 0.995;
+
+        const visible = fade > 0.005 && rawDepth < SPACING * 0.42;
         if (!visible) {
           if (state.element.style.visibility !== 'hidden') {
             state.element.style.visibility = 'hidden';
@@ -381,10 +391,10 @@
           continue;
         }
 
-        const y = clamp(depth * 0.055, -70, 40);
+        const y = landStill ? 0 : clamp(depth * 0.055, -70, 40);
         // Lateral drift peaks mid-travel and is exactly zero at a station, so
         // a section always settles dead centre — no creeping overflow.
-        const drift = clamp(distance / (SPACING * 0.5), 0, 1);
+        const drift = clamp(travel / (SPACING * 0.5 - HOLD), 0, 1);
         const x = lateral[i] * drift * -1;
 
         state.element.style.visibility = 'visible';
