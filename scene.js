@@ -59,6 +59,7 @@ function boot() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
   root.classList.add('has-webgl');
+  root.classList.remove('no-webgl');
 
   const scene = new THREE.Scene();
   const paper = new THREE.Color(0xdedcd4);
