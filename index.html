@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f4f3ef" />
+  <meta name="description" content="ViewGlass؛ طراحی، مهندسی و اجرای سازه‌های شیشه‌ای مدرن به مدیریت آرمان حسنخانی در تهران و کرج." />
+  <meta name="robots" content="index, follow" />
+  <meta name="author" content="ViewGlass — آرمان حسنخانی" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="fa_IR" />
+  <meta property="og:site_name" content="ViewGlass" />
+  <meta property="og:title" content="ViewGlass — معماری شیشه" />
+  <meta property="og:description" content="طراحی، مهندسی و اجرای سازه‌های شیشه‌ای مدرن در تهران و کرج." />
+  <meta property="og:url" content="/" />
+  <meta property="og:image" content="assets/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="فضای داخلی مدرن با سازه‌های شیشه‌ای ViewGlass" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ViewGlass — معماری شیشه" />
+  <meta name="twitter:description" content="طراحی، مهندسی و اجرای سازه‌های شیشه‌ای مدرن در تهران و کرج." />
+  <meta name="twitter:image" content="assets/og-image.jpg" />
+  <title>ViewGlass — معماری شیشه | طراحی و اجرای سازه‌های شیشه‌ای در تهران و کرج</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="canonical" href="/" />
+  <link rel="icon" href="assets/favicon.png" sizes="64x64" type="image/png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <link rel="preload" as="image" href="assets/hero-villa.jpg" media="(min-width: 901px)" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/hero-villa-mobile.jpg" media="(max-width: 900px)" fetchpriority="high">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"LocalBusiness","url":"/","image":"assets/og-image.jpg","logo":"assets/favicon.png","name":"ViewGlass","alternateName":"ویوگلاس","description":"طراحی، مهندسی و اجرای سازه‌های شیشه‌ای مدرن در تهران و کرج","founder":{"@type":"Person","name":"آرمان حسنخانی"},"address":{"@type":"PostalAddress","addressLocality":"تهران","addressRegion":"تهران","addressCountry":"IR"},"areaServed":["تهران","کرج","ایران"],"knowsAbout":["نرده شیشه‌ای","شیشه بالکنی","سقف متحرک","کابین دوش شیشه‌ای","پارتیشن شیشه‌ای"]}
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&family=Instrument+Serif:ital@0;1&family=Vazirmatn:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=prod3" />
+  <script>document.documentElement.classList.add('js');</script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js" integrity="sha384-O55L/6rhHr9CFvrxqv5luxOCcmVaBmETbZbJDP+Do8T0pztTACsFBD/IXCNkj7DV" crossorigin="anonymous"></script>
+  <script defer src="app.js?v=prod3"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    }
+  }
+  </script>
+  </script>
+  <script type="module" src="scene.js"></script>
+</head>
+<body class="is-loading">
+  <noscript>
+    <style>
+      .loader,.world,.journey-spacer,.journey-rail,.scroll-progress{display:none!important}
+      body{overflow:auto!important}
+      main{position:static!important;perspective:none!important}
+      .scene{position:static!important;transform:none!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;height:auto!important;padding:0!important}
+      .scene-inner{transform:none!important;max-height:none!important}
+      .hero-media{display:block!important;position:relative!important;height:100svh!important}
+    </style>
+  </noscript>
+
+  <a class="skip-link" href="#works">پرش به محتوای اصلی</a>
+  <!-- The spatial world. A fixed WebGL canvas renders the architectural
+       corridor the camera travels through; the atmospheric layers sit above
+       it and below the content. -->
+  <div class="world" aria-hidden="true">
+    <canvas id="world-canvas"></canvas>
+    <div class="world-fallback"></div>
+    <div class="world-glow"></div>
+    <div class="world-vignette"></div>
+    <div class="world-grain"></div>
+  </div>
+
+  <!-- Scroll is only an input: it drives the camera along the path. This
+       spacer gives the page its scroll length without moving any content. -->
+  <div class="journey-spacer" aria-hidden="true"></div>
+
+  <div class="scroll-progress" aria-hidden="true"><span></span></div>
+
+  <nav class="journey-rail" aria-label="مسیر تجربه" data-rail></nav>
+
+  <div class="loader" aria-hidden="true">
+    <div class="loader-inner">
+      <img class="loader-logo" width="260" height="143" src="assets/viewglass-logo.png" alt="">
+      <div class="loader-meta"><span>GLASS ARCHITECTURE</span><span class="loader-count">00</span></div>
+      <div class="loader-line"><i></i></div>
+      <small>طراحی · مهندسی · اجرا</small>
+    </div>
+  </div>
+
+  <header class="site-header" id="top">
+    <a class="wordmark" href="#top" aria-label="ViewGlass خانه"><img width="260" height="143" src="assets/viewglass-logo.png" alt="ViewGlass"></a>
+    <nav class="desktop-nav" aria-label="ناوبری اصلی">
+      <a href="#works"><span>پروژه‌ها</span></a>
+      <a href="#studio"><span>درباره ما</span></a>
+      <a href="#services"><span>خدمات</span></a>
+      <a href="#process"><span>فرآیند</span></a>
+    </nav>
+    <a class="header-contact" href="#contact"><span>شروع یک پروژه</span><i>↙</i></a>
+    <button class="menu-toggle" aria-label="باز کردن منو" aria-expanded="false"><span></span><span></span></button>
+  </header>
+  <div class="mobile-menu" aria-hidden="true">
+    <a href="#works">پروژه‌ها</a><a href="#studio">درباره ما</a><a href="#services">خدمات</a><a href="#process">فرآیند</a><a href="#contact">ارتباط با ما ↙</a>
+  </div>
+
+  <main>
+    <section class="hero scene" data-scene="0" data-theme="light" aria-label="معرفی ViewGlass">
+      <div class="hero-media" aria-hidden="true">
+        <img class="hero-photo" src="assets/hero-villa.jpg" srcset="assets/hero-villa-mobile.jpg 800w, assets/hero-villa.jpg 1600w" sizes="100vw" width="1600" height="900" alt="ویلای مدرن با نمای شیشه‌ای و استخر" fetchpriority="high" decoding="async">
+        <div class="hero-sheen"></div>
+        <div class="hero-scrim"></div>
+      </div>
+
+      <div class="scene-inner hero-content">
+        <div class="hero-bar">
+          <a class="hero-mark" href="#top" aria-label="ViewGlass"><img width="260" height="143" src="assets/viewglass-logo.png" alt="ViewGlass"></a>
+          <span>TEHRAN · KARAJ · IRAN</span>
+          <span class="hero-bar-center">LOW-IRON GLASS / ENGINEERED DETAIL</span>
+          <span>EST. 2026</span>
+        </div>
+
+        <div class="hero-center">
+          <p class="hero-index">استودیو تخصصی معماری شیشه — تهران و کرج</p>
+          <h1 class="hero-title" aria-label="ViewGlass">VIEW<span>GLASS</span></h1>
+        </div>
+
+        <div class="hero-foot">
+          <div class="hero-foot-copy">
+            <p>طراحی و اجرای سازه‌های شیشه‌ای<br>با دقتی که در جزئیات دیده می‌شود.</p>
+            <a class="hero-cta" href="#contact"><span>شروع یک پروژه</span><i>↙</i></a>
+          </div>
+          <div class="hero-scroll" aria-hidden="true"><span>SCROLL TO ENTER</span><i></i></div>
+        </div>
+
+        <div class="hero-spec" aria-hidden="true">
+          <span class="hero-caption">VIEWGLASS / 01</span>
+          <ul>
+            <li><i>SPEC</i><b>LOW-IRON</b></li>
+            <li><i>GLASS</i><b>12 MM</b></li>
+            <li><i>IOR</i><b>1.52</b></li>
+          </ul>
+          <span class="hero-caption-end">شیشه، در امتداد معماری</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>GLASS <em>·</em> DETAIL <em>·</em> LIGHT <em>·</em> STRUCTURE <em>·</em> </span>
+        <span>GLASS <em>·</em> DETAIL <em>·</em> LIGHT <em>·</em> STRUCTURE <em>·</em> </span>
+        <span>GLASS <em>·</em> DETAIL <em>·</em> LIGHT <em>·</em> STRUCTURE <em>·</em> </span>
+        <span>GLASS <em>·</em> DETAIL <em>·</em> LIGHT <em>·</em> STRUCTURE <em>·</em> </span>
+      </div>
+    </div>
+
+    <section class="intro scene" id="studio" data-scene="1" data-theme="light" data-section="درباره ViewGlass" aria-label="درباره ViewGlass">
+      <div class="scene-inner">
+        <div class="section-kicker"><span>01 — STUDIO</span><span>نگاه ما به معماری شیشه</span></div>
+        <div class="intro-grid">
+          <div class="intro-aside">
+            <figure class="mini-image"><img width="627" height="627" src="assets/glass-railing.jpg" alt="جزئیات نرده شیشه‌ای و اتصالات فلزی" loading="lazy" decoding="async"></figure>
+            <span class="micro-note">MATERIAL / DETAIL / LIGHT</span>
+          </div>
+          <div class="intro-copy">
+            <p class="eyebrow">آرمان حسنخانی · مؤسس و مدیر ViewGlass</p>
+            <h2 class="display-heading" data-split>ما شیشه را به بخشی از زبان معماری تبدیل می‌کنیم.</h2>
+            <p class="body-copy">ViewGlass در زمینه طراحی، مهندسی، تولید و اجرای سازه‌های شیشه‌ای مدرن فعالیت می‌کند. هر پروژه با شناخت معماری فضا، نوع کاربری و شرایط اجرایی آغاز می‌شود تا راهکاری دقیق، ایمن و ماندگار شکل بگیرد.</p>
+            <div class="intro-meta"><span>تهران و کرج</span><span>اجرای پروژه در سراسر ایران با هماهنگی</span></div>
+          </div>
+        </div>
+        <div class="intro-statement">
+          <span class="statement-no">01—</span>
+          <p>کیفیت نهایی، حاصل تصمیم‌های درست در <em>متریال، زیرسازی و جزئیات اجرا</em> است.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="works scene" id="works" data-scene="2" data-theme="light" data-section="پروژه‌های منتخب" aria-label="پروژه‌های منتخب">
+      <div class="scene-inner">
+        <div class="works-inner">
+          <div class="section-kicker"><span>02 — SELECTED WORK</span><span>پروژه‌های منتخب</span></div>
+          <div class="works-heading">
+            <h2 class="display-heading" data-split>جزئیاتی که<br>فضا را تعریف می‌کنند.</h2>
+            <p>هر پروژه، پاسخی مستقل به نیاز فضا و زبان معماری آن است.</p>
+          </div>
+          <div class="works-viewport">
+            <div class="project-list">
+              <article class="project">
+                <a href="#contact" class="project-visual" aria-label="پروژه نرده شیشه‌ای ویلا — درخواست مشاوره">
+                  <img width="627" height="627" src="assets/villa-pool.jpg" alt="ویلای مدرن با نرده شیشه‌ای در کنار استخر" loading="lazy" decoding="async">
+                  <span class="visual-index">VG / 001</span>
+                  <span class="visual-open">↗</span>
+                </a>
+                <div class="project-info">
+                  <h3>[ نرده شیشه‌ای ویلا ]</h3>
+                  <span>RESIDENTIAL / GLASS RAILING</span>
+                  <span>01 — PROJECT</span>
+                </div>
+                <p class="project-note">تصویر آزمایشی؛ جایگزین با پروژه واقعی ViewGlass</p>
+              </article>
+              <article class="project">
+                <a href="#contact" class="project-visual" aria-label="پروژه جزئیات نرده شیشه‌ای — درخواست مشاوره">
+                  <img width="627" height="627" src="assets/glass-railing.jpg" alt="نمای نزدیک نرده شیشه‌ای با اتصالات فلزی" loading="lazy" decoding="async">
+                  <span class="visual-index">VG / 002</span>
+                  <span class="visual-open">↗</span>
+                </a>
+                <div class="project-info">
+                  <h3>[ جزئیات نرده شیشه‌ای ]</h3>
+                  <span>OUTDOOR / GLASS STRUCTURE</span>
+                  <span>02 — PROJECT</span>
+                </div>
+                <p class="project-note">تصویر آزمایشی؛ جایگزین با پروژه واقعی ViewGlass</p>
+              </article>
+              <article class="project">
+                <a href="#contact" class="project-visual" aria-label="پروژه پارتیشن و شیشه دکوراتیو — درخواست مشاوره">
+                  <img width="627" height="627" src="assets/living-room.jpg" alt="فضای داخلی مدرن با پنجره‌های بزرگ شیشه‌ای" loading="lazy" decoding="async">
+                  <span class="visual-index">VG / 003</span>
+                  <span class="visual-open">↗</span>
+                </a>
+                <div class="project-info">
+                  <h3>[ پارتیشن و شیشه دکوراتیو ]</h3>
+                  <span>INTERIOR / CUSTOM GLASS</span>
+                  <span>03 — PROJECT</span>
+                </div>
+                <p class="project-note">تصویر آزمایشی؛ جایگزین با پروژه واقعی ViewGlass</p>
+              </article>
+            </div>
+          </div>
+          <a class="text-link" href="#contact"><span>پروژه شما می‌تواند بعدی باشد</span><i>↙</i></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="vision scene" data-scene="3" data-theme="light" data-section="رویکرد اجرایی" aria-label="رویکرد اجرایی">
+      <div class="scene-inner">
+        <div class="section-kicker"><span>03 — OUR APPROACH</span><span>راهکار متناسب با هر پروژه</span></div>
+        <div class="vision-layout">
+          <figure class="vision-image"><img width="627" height="627" src="assets/shower.jpg" alt="کابین دوش شیشه‌ای بدون فریم در فضای مدرن" loading="lazy" decoding="async"></figure>
+          <div class="vision-content">
+            <p class="eyebrow">نه یک نسخه ثابت؛ یک انتخاب مهندسی‌شده</p>
+            <h2 class="display-heading" data-split>هر فضا، راهکار خودش را می‌خواهد.</h2>
+            <p class="body-copy">در ViewGlass ابتدا شرایط معماری، کاربری، ابعاد و محدودیت‌های اجرایی بررسی می‌شود. سپس با در نظر گرفتن ایمنی، زیبایی، هزینه و دوام، مناسب‌ترین سیستم پیشنهاد می‌شود.</p>
+            <div class="approach-list">
+              <div><span>01</span><p>شناخت شرایط پروژه</p><small>معماری، کاربری و محدودیت‌های فنی</small></div>
+              <div><span>02</span><p>انتخاب سیستم و متریال</p><small>اسپایگات، فیکس‌پوینت، دفنی و راهکارهای متناسب</small></div>
+              <div><span>03</span><p>اجرای دقیق و کنترل جزئیات</p><small>زیرسازی، اتصالات و کیفیت نهایی</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="services scene" id="services" data-scene="4" data-theme="dark" data-section="خدمات تخصصی" aria-label="خدمات تخصصی">
+      <div class="scene-inner">
+        <div class="section-kicker"><span>04 — CAPABILITIES</span><span>خدمات تخصصی ViewGlass</span></div>
+        <div class="services-head">
+          <h2 class="display-heading" data-split>راهکارهای شیشه‌ای<br>برای فضاهای معاصر.</h2>
+          <p>از مشاوره و انتخاب سیستم تا تأمین، ساخت و اجرای تخصصی.</p>
+        </div>
+        <div class="service-list">
+          <a href="#contact" data-img="assets/glass-railing.jpg" aria-label="نرده شیشه‌ای — درخواست مشاوره"><span>01</span><strong>نرده شیشه‌ای</strong><small>اسپایگات / فیکس‌پوینت / دفنی</small><i>↙</i>
+          <a href="#contact" data-img="assets/villa-pool.jpg" aria-label="شیشه‌های بالکنی — درخواست مشاوره"><span>02</span><strong>شیشه‌های بالکنی</strong><small>سیستم‌های متحرک و بدون فریم</small><i>↙</i>
+          <a href="#contact" data-img="assets/living-room.jpg" aria-label="سیستم‌های کشویی و تاشو — درخواست مشاوره"><span>03</span><strong>سیستم‌های کشویی و تاشو</strong><small>بازشوهای شیشه‌ای سفارشی</small><i>↙</i>
+          <a href="#contact" data-img="assets/villa-pool.jpg" aria-label="سقف متحرک — درخواست مشاوره"><span>04</span><strong>سقف متحرک</strong><small>برقی و دستی</small><i>↙</i>
+          <a href="#contact" data-img="assets/living-room.jpg" aria-label="سیستم گیوتینی — درخواست مشاوره"><span>05</span><strong>سیستم گیوتینی</strong><small>بازشوهای عمودی شیشه‌ای</small><i>↙</i>
+          <a href="#contact" data-img="assets/shower.jpg" aria-label="آلاچیق و سازه چهار فصل — درخواست مشاوره"><span>06</span><strong>آلاچیق و سازه چهار فصل</strong><small>راهکارهای شیشه‌ای فضای باز</small><i>↙</i>
+          <a href="#contact" data-img="assets/shower.jpg" aria-label="کابین دوش و پارتیشن — درخواست مشاوره"><span>07</span><strong>کابین دوش و پارتیشن</strong><small>شیشه‌های کاربردی و دکوراتیو</small><i>↙</i>
+          <a href="#contact" data-img="assets/glass-railing.jpg" aria-label="پروژه‌های تجاری — درخواست مشاوره"><span>08</span><strong>پروژه‌های تجاری</strong><small>ورودی کافه، رستوران و فضاهای تجاری</small><i>↙</i>
+          <a href="#contact" data-img="assets/living-room.jpg" aria-label="مشاوره و اندازه‌گیری — درخواست مشاوره"><span>09</span><strong>مشاوره و اندازه‌گیری</strong><small>بررسی فنی و انتخاب سیستم مناسب پروژه</small><i>↙</i>
+        </div>
+      </div>
+      <div class="service-preview" aria-hidden="true"><img width="627" height="627" src="assets/glass-railing.jpg" alt="" loading="lazy" decoding="async"></div>
+    </section>
+
+    <section class="founder scene" data-scene="5" data-theme="light" data-section="مدیریت مجموعه" aria-label="مدیریت مجموعه">
+      <div class="scene-inner">
+        <div class="section-kicker"><span>05 — THE FOUNDER</span><span>شخصیت حرفه‌ای پشت مجموعه</span></div>
+        <div class="founder-grid">
+          <div class="founder-portrait">
+            <div class="portrait-placeholder">
+              <span>ARMAN<br>HASSANKHANI</span>
+              <small>PORTRAIT / TO BE ADDED</small>
+            </div>
+          </div>
+          <div class="founder-copy">
+            <p class="eyebrow">مؤسس و مدیر مجموعه ViewGlass</p>
+            <h2 class="display-heading" data-split>آرمان<br>حسنخانی</h2>
+            <p class="body-copy">تمرکز آرمان حسنخانی بر طراحی و اجرای سازه‌های شیشه‌ای مدرن، انتخاب متریال استاندارد، دقت در اتصالات و زیرسازی و ایجاد تعادل میان کیفیت اجرا و قیمت منصفانه است.</p>
+            <div class="founder-signature"><span>ARMAN HASSANKHANI</span><small>FOUNDER / VIEWGLASS</small></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="process scene" id="process" data-scene="6" data-theme="light" data-section="مراحل همکاری" aria-label="مراحل همکاری">
+      <div class="scene-inner">
+        <div class="section-kicker"><span>06 — PROCESS</span><span>از ایده تا اجرا</span></div>
+        <h2 class="display-heading" data-split>یک مسیر روشن،<br>از اولین گفتگو تا جزئیات نهایی.</h2>
+        <div class="process-track">
+          <div class="process-progress" aria-hidden="true"><i></i></div>
+          <div class="process-step"><span>01</span><h3>گفتگو و بررسی</h3><p>شناخت نیاز، کاربری و انتظارات پروژه</p></div>
+          <div class="process-step"><span>02</span><h3>بازدید و اندازه‌گیری</h3><p>بررسی شرایط محل و جزئیات فنی</p></div>
+          <div class="process-step"><span>03</span><h3>طراحی و پیشنهاد</h3><p>انتخاب سیستم، متریال و برآورد هزینه</p></div>
+          <div class="process-step"><span>04</span><h3>تأمین و آماده‌سازی</h3><p>ساخت و آماده‌سازی قطعات و تجهیزات</p></div>
+          <div class="process-step"><span>05</span><h3>اجرا و کنترل کیفیت</h3><p>نصب تخصصی و بررسی نتیجه نهایی</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="contact scene" id="contact" data-scene="7" data-theme="dark" data-section="درخواست مشاوره" aria-label="درخواست مشاوره">
+      <div class="scene-inner">
+        <div class="section-kicker"><span>07 — START A PROJECT</span><span>تهران / کرج / سراسر ایران</span></div>
+        <div class="contact-grid">
+          <div class="contact-main">
+            <p class="eyebrow">برای پروژه بعدی‌تان</p>
+            <h2 class="contact-title" data-split>بیایید درباره<br><em>فضای شما</em> صحبت کنیم.</h2>
+            <p>برای دریافت مشاوره و استعلام قیمت، اطلاعات اولیه پروژه و تصاویر فضا را برای ما ارسال کنید.</p>
+            <a class="contact-cta" href="#project-inquiry"><span>ثبت درخواست پروژه</span><i>↙</i></a>
+          </div>
+          <form class="inquiry-form" id="project-inquiry" novalidate>
+            <label for="field-name">نام و نام خانوادگی<input id="field-name" name="name" autocomplete="name" required placeholder="نام شما"></label>
+            <label for="field-phone">شماره تماس<input id="field-phone" name="phone" inputmode="tel" autocomplete="tel" required placeholder="09xxxxxxxxx"></label>
+            <label for="field-type">نوع پروژه<select id="field-type" name="project"><option value="نرده شیشه‌ای">نرده شیشه‌ای</option><option value="شیشه بالکنی">شیشه بالکنی</option><option value="سقف متحرک">سقف متحرک</option><option value="کابین دوش و پارتیشن">کابین دوش و پارتیشن</option><option value="سازه شیشه‌ای تجاری">سازه شیشه‌ای تجاری</option><option value="سایر">سایر</option></select></label>
+            <label class="inquiry-message">توضیحات کوتاه<textarea id="field-message" name="message" rows="3" placeholder="شهر، ابعاد تقریبی و توضیح پروژه"></textarea></label>
+            <button type="submit"><span>آماده‌سازی درخواست</span><i>↙</i></button>
+            <p class="form-note" role="status" aria-live="polite">درخواست شما آماده ارسال است. پس از ثبت شماره واتساپ مجموعه، ارسال آنلاین فعال می‌شود.</p><p class="form-error" role="alert" hidden></p>
+          </form>
+        </div>
+        <div class="contact-foot">
+          <div><span>FOUNDER</span><strong>آرمان حسنخانی</strong></div>
+          <div><span>LOCATION</span><strong>تهران و کرج</strong></div>
+          <div><span>CONTACT</span><strong>شماره تماس و شبکه‌های اجتماعی پس از دریافت اطلاعات نهایی ثبت می‌شوند.</strong></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <a class="footer-mark" href="#top" aria-label="ViewGlass"><img width="260" height="143" src="assets/viewglass-logo.png" alt="ViewGlass"></a>
+    <span>طراحی، مهندسی و اجرای معماری شیشه</span>
+    <a href="#top">بازگشت به بالا ↑</a>
+    <small>© VIEWGLASS 2026</small>
+  </footer>
+
+  <div class="floating-cta"><span class="floating-label">درخواست مشاوره</span><a href="#contact" aria-label="درخواست مشاوره">↙</a></div>
+</body>
+</html>

@@ -1,0 +1,10 @@
+node_modules/
+.chrome-viewglass-review/
+backups/
+.agents/
+.claude/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log

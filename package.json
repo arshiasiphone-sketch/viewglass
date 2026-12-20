@@ -1,0 +1,16 @@
+{
+  "name": "memari",
+  "version": "1.0.0",
+  "description": "A responsive Persian RTL portfolio landing page for Arman Hassankhani / ViewGlass. The visual direction is an editorial architecture plate: warm paper, ink hairlines, an oversized Latin wordmark and precise Persian typography. Motion comes from GSAP + ScrollTrigger + Lenis, and the hero is a full-screen, pinned Three.js glass facade that the site frame opens behind.",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}

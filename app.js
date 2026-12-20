@@ -1,0 +1,817 @@
+(() => {
+  const $ = (selector, root = document) => root.querySelector(selector);
+  const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  const smoothstep = (edge0, edge1, x) => {
+    const t = clamp((x - edge0) / (edge1 - edge0), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root = document.documentElement;
+  const body = document.body;
+  const finePointer = window.matchMedia('(pointer: fine)').matches;
+
+  /* ------------------------------------------------------------------ *
+   * Photographs that fail to load fall back to a tonal surface.
+   * ------------------------------------------------------------------ */
+  $$('img').forEach((img) => {
+    const fail = () => {
+      img.classList.add('is-unavailable');
+      if (img.parentElement) img.parentElement.classList.add('image-fallback');
+    };
+    img.addEventListener('error', fail, { once: true });
+    if (img.complete && img.naturalWidth === 0) fail();
+  });
+
+  /* ------------------------------------------------------------------ *
+   * Inquiry form: validate in Persian, build the request text, and send
+   * it to WhatsApp when a number is configured on <html data-whatsapp>.
+   * Without a number the visitor still gets a clear, honest message and
+   * nothing leaves the browser.
+   * ------------------------------------------------------------------ */
+  const form = $('.inquiry-form');
+  if (form) {
+    const note = $('.form-note', form);
+    const errorBox = $('.form-error', form);
+    const showError = (msg) => { if (errorBox) { errorBox.textContent = msg; errorBox.hidden = false; } };
+    const clearError = () => { if (errorBox) { errorBox.textContent = ''; errorBox.hidden = true; } };
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      clearError();
+      const data = new FormData(form);
+      const name = String(data.get('name') || '').trim();
+      const phone = String(data.get('phone') || '').replace(/[\s-]/g, '');
+      const type = String(data.get('project') || '').trim();
+      const message = String(data.get('message') || '').trim();
+      if (name.length < 2) { showError('لطفاً نام کامل خود را وارد کنید.'); $('#field-name', form)?.focus(); return; }
+      if (!/^09\d{9}$/.test(phone) && !/^\+?98\d{10}$/.test(phone)) { showError('شماره تماس باید با ۰۹ شروع شود (۱۱ رقم).'); $('#field-phone', form)?.focus(); return; }
+      const lines = [`درخواست پروژه ViewGlass`, `نام: ${name}`, `تماس: ${phone}`, `نوع پروژه: ${type}`];
+      if (message) lines.push(`توضیحات: ${message}`);
+      const text = lines.join('\n');
+      const dest = (root.dataset.whatsapp || '').replace(/\D/g, '');
+      if (dest) {
+        const wa = window.open(`https://wa.me/${dest}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+        if (note) note.textContent = wa ? 'درخواست شما در واتساپ آماده شد.' : 'مرورگر اجازه باز کردن واتساپ را نداد. متن درخواست آماده است؛ لطفاً دوباره تلاش کنید.';
+        if (wa) form.reset();
+      } else if (note) {
+        note.textContent = 'درخواست شما آماده است. شماره واتساپ مجموعه هنوز ثبت نشده است؛ پس از ثبت، همین فرم مستقیم ارسال می‌کند. متن شما در فرم می‌ماند تا چیزی از دست نرود.';
+      }
+    });
+    form.addEventListener('input', clearError);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Navigation chrome
+   * ------------------------------------------------------------------ */
+  const header = $('.site-header');
+  const menuButton = $('.menu-toggle');
+  const mobileMenu = $('.mobile-menu');
+  const progressBar = $('.scroll-progress span');
+  const floatingCta = $('.floating-cta');
+  const floatingLabel = floatingCta && $('.floating-label', floatingCta);
+  const footer = $('.site-footer');
+
+  const closeMenu = () => {
+    if (!mobileMenu || !menuButton) return;
+    mobileMenu.classList.remove('open');
+    mobileMenu.setAttribute('aria-hidden', 'true');
+    menuButton.setAttribute('aria-expanded', 'false');
+    body.classList.remove('menu-open');
+  };
+
+  if (menuButton && mobileMenu) {
+    menuButton.addEventListener('click', () => {
+      const open = !mobileMenu.classList.contains('open');
+      mobileMenu.classList.toggle('open', open);
+      mobileMenu.setAttribute('aria-hidden', String(!open));
+      menuButton.setAttribute('aria-expanded', String(open));
+      body.classList.toggle('menu-open', open);
+    });
+    $$('a', mobileMenu).forEach((link) => link.addEventListener('click', closeMenu));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') closeMenu();
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Smooth scrolling. One smoothing layer only — scroll and camera must
+   * never disagree, so the journey reads Lenis' own progress and nothing
+   * else.
+   * ------------------------------------------------------------------ */
+  let lenis = null;
+  if (window.Lenis && !reduce) {
+    lenis = new window.Lenis({
+      lerp: 0.1,
+      smoothWheel: true,
+      wheelMultiplier: 0.9,
+      touchMultiplier: 1.15,
+      syncTouch: true,
+      syncTouchLerp: 0.1,
+      anchors: false
+    });
+    const loop = (time) => {
+      if (lenis) lenis.raf(time);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Loader
+   * ------------------------------------------------------------------ */
+  const loader = $('.loader');
+  const loaderCount = $('.loader-count');
+  const loaderLine = $('.loader-line i');
+  let loadingDone = false;
+  let readyFired = false;
+
+  const ready = () => {
+    if (readyFired) return;
+    readyFired = true;
+    document.dispatchEvent(new CustomEvent('memari:ready'));
+  };
+
+  function finishLoading() {
+    if (loadingDone) return;
+    loadingDone = true;
+    body.classList.remove('is-loading');
+    if (window.gsap && !reduce && loader && !loader.destroyed) {
+      const timeline = window.gsap.timeline({
+        defaults: { overwrite: 'auto' },
+        onComplete: () => {
+          if (loader && loader.parentNode) loader.remove();
+          ready();
+        }
+      });
+      timeline
+        .to('.loader-logo', { y: -14, opacity: 0, duration: 0.4, ease: 'power2.in' })
+        .to('.loader-meta, .loader small', { opacity: 0, duration: 0.3 }, 0)
+        .to(loader, { yPercent: -100, duration: 0.95, ease: 'power4.inOut' }, 0.1);
+    } else {
+      if (loader && loader.parentNode) loader.remove();
+      ready();
+    }
+  }
+
+  if (loaderCount) {
+    if (window.gsap && !reduce) {
+      const counter = { value: 0 };
+      window.gsap.to(counter, {
+        value: 100,
+        duration: 1.35,
+        ease: 'power2.inOut',
+        onUpdate: () => {
+          loaderCount.textContent = String(Math.round(counter.value)).padStart(2, '0');
+        }
+      });
+      if (loaderLine) {
+        window.gsap.to(loaderLine, { scaleX: 1, duration: 1.45, ease: 'power2.inOut' });
+      }
+    } else {
+      loaderCount.textContent = '100';
+      if (loaderLine) loaderLine.style.transform = 'scaleX(1)';
+    }
+  }
+
+  /* The gate opens on the *critical* assets only: the two photographs that
+     appear first, plus fonts. It never waits on window.load — a slow CDN
+     must not hold a visitor behind a loader. A hard ceiling backs this up. */
+  const CRITICAL = ['assets/hero-villa.jpg', 'assets/glass-railing.jpg', 'assets/viewglass-logo.png'];
+  const criticalReady = () => {
+    const images = CRITICAL.map((src) => $$('img').find((img) => img.getAttribute('src') === src)).filter(Boolean);
+    const imagePromise = Promise.all(images.map((img) => (img.complete && img.naturalWidth > 0)
+      ? Promise.resolve()
+      : new Promise((resolve) => {
+        img.addEventListener('load', resolve, { once: true });
+        img.addEventListener('error', resolve, { once: true });
+      })));
+    const fontPromise = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    return Promise.race([
+      Promise.all([imagePromise, fontPromise]),
+      new Promise((resolve) => setTimeout(resolve, 1800))
+    ]);
+  };
+
+  criticalReady().then(() => {
+    // always give the brand mark at least one beat on screen
+    setTimeout(finishLoading, 900);
+  });
+  setTimeout(finishLoading, 3200);
+
+  /* ------------------------------------------------------------------ *
+   * Station model. Order is the order of the content — the journey follows
+   * the film, not the other way round.
+   * ------------------------------------------------------------------ */
+  const STATIONS = [
+    { key: 'top', scene: '.hero', label: 'ورود', latin: 'ENTRY' },
+    { key: 'studio', scene: '.intro', label: 'استودیو', latin: 'STUDIO' },
+    { key: 'works', scene: '.works', label: 'پروژه‌ها', latin: 'WORK' },
+    { key: 'approach', scene: '.vision', label: 'رویکرد', latin: 'APPROACH' },
+    { key: 'services', scene: '.services', label: 'خدمات', latin: 'SERVICES' },
+    { key: 'founder', scene: '.founder', label: 'مدیریت', latin: 'FOUNDER' },
+    { key: 'process', scene: '.process', label: 'فرآیند', latin: 'PROCESS' },
+    { key: 'contact', scene: '.contact', label: 'شروع پروژه', latin: 'START' }
+  ];
+
+  const SCENE_COUNT = STATIONS.length;
+  const STEP = 1 / (SCENE_COUNT - 1);
+  // depth unit: one station-to-station gap expressed in scroll progress
+  const SPACING = 1150;
+  const DEPTH_UNIT = SPACING / STEP;
+
+  const stationProgress = (index) => index * STEP;
+
+  /* ------------------------------------------------------------------ *
+   * Classic reading: no motion, no WebGL. Everything is simply there.
+   * ------------------------------------------------------------------ */
+  function classicMode() {
+    root.classList.remove('cinema');
+    body.classList.remove('is-loading');
+    if (loader && loader.parentNode) loader.remove();
+
+    const revealItems = $$('.js-reveal');
+    revealItems.forEach((item) => item.classList.add('is-revealed'));
+
+    if (!('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-revealed');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { rootMargin: '0px 0px -15% 0px', threshold: 0.15 }
+    );
+    $$('.display-heading, .project, .process-step, .service-list a, .mini-image, .vision-image, .founder-portrait, .contact-foot > div')
+      .forEach((item, index) => {
+        item.classList.add('js-reveal');
+        item.style.transitionDelay = `${(index % 4) * 140}ms`;
+        observer.observe(item);
+      });
+  }
+
+  if (reduce) {
+    classicMode();
+    return;
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Cinematic mode
+   * ------------------------------------------------------------------ */
+  function initJourney() {
+    root.classList.add('cinema');
+    root.classList.add('cinema-pending');
+
+    const scenes = STATIONS.map((station, index) => {
+      const element = $(station.scene);
+      element.classList.add('scene');
+      element.dataset.scene = String(index);
+      element.style.setProperty('--station', String(index));
+      if (!element.dataset.theme) element.dataset.theme = index === 4 || index === 7 ? 'dark' : 'light';
+      return element;
+    }).filter(Boolean);
+
+    // Glass entrance layers on the landing surface, hero excluded. The pane
+    // is the approaching frosted glass; the solid page (::after) morphs from
+    // it on lock; the sheen sweeps once as it locks. Everything is driven by
+    // the existing --land lock amount, so scroll back reverses it for free.
+    scenes.slice(1).forEach((element) => {
+      if ($('.glass-pane', element)) return;
+      const pane = document.createElement('span');
+      pane.className = 'glass-pane';
+      pane.setAttribute('aria-hidden', 'true');
+      const sheen = document.createElement('span');
+      sheen.className = 'glass-sheen';
+      sheen.setAttribute('aria-hidden', 'true');
+      element.insertBefore(sheen, element.firstChild);
+      element.insertBefore(pane, element.firstChild);
+    });
+
+    // A dedicated scroll track: the page is exactly as long as the film.
+    // The stage is pinned at every width, so the spacer is the whole page.
+    const spacer = $('.journey-spacer');
+    const trackLength = () => Math.max(1, window.innerHeight * (SCENE_COUNT * 1.02));
+    const setTrack = () => {
+      if (!spacer) return;
+      spacer.style.height = `${trackLength()}px`;
+    };
+
+    /* ---- rail ---------------------------------------------------- */
+    const rail = $('[data-rail]');
+    let railButtons = [];
+    if (rail) {
+      rail.innerHTML = '';
+      STATIONS.forEach((station, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'rail-stop';
+        button.dataset.index = String(index);
+        button.setAttribute('aria-label', `رفتن به ${station.label}`);
+        button.innerHTML = `<span class="rail-num">${String(index + 1).padStart(2, '0')}</span><span class="rail-dot"></span><span class="rail-label">${station.label}</span>`;
+        button.addEventListener('click', () => goTo(index));
+        rail.appendChild(button);
+        railButtons.push(button);
+      });
+      const counter = document.createElement('span');
+      counter.className = 'rail-count';
+      counter.setAttribute('aria-hidden', 'true');
+      counter.innerHTML = '<b>01</b> / 08';
+      rail.appendChild(counter);
+      rail.querySelector('.rail-count b');
+    }
+    const railCount = rail && $('.rail-count b', rail);
+
+    /* ---- scroll progress ----------------------------------------- */
+    const maxScroll = () => Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    let progress = 0;
+    let target = 0;
+    let lastScroll = 0;
+    let velocity = 0;
+    let activeIndex = 0;
+
+    function readProgress() {
+      const raw = window.scrollY || document.documentElement.scrollTop || 0;
+      velocity = raw - lastScroll;
+      lastScroll = raw;
+      return clamp(raw / maxScroll(), 0, 1);
+    }
+
+    /* ---- DOM station transform ----------------------------------- */
+    const sceneStates = scenes.map((element) => ({
+      element,
+      inner: $('.scene-inner', element) || element,
+      fit: 1,
+      offsetX: 0
+    }));
+
+    // Alternate stations drift slightly left/right in depth, so the corridor
+    // has a hand-authored composition rather than a stack of identical cards.
+    const lateral = [0, 26, -22, 20, -14, 18, -20, 0];
+
+    function updateScenes(p) {
+      for (let i = 0; i < sceneStates.length; i += 1) {
+        const state = sceneStates[i];
+        const delta = p - stationProgress(i);
+        const depth = delta * DEPTH_UNIT; // >0 means the camera has passed it
+
+        const distance = Math.abs(depth);
+        // Hold the copy while the camera dwells, then clear it well before
+        // the halfway point: the travel between stations is the room's
+        // moment, never a double-exposure of two sections.
+        const fade = 1 - smoothstep(SPACING * 0.16, SPACING * 0.56, distance);
+
+        // Landing layer: fully opaque while the station holds, then lowering
+        // as scroll moves away so the room returns. --land is the alpha value
+        // itself; text then sits on a solid page, not on the moving room.
+        const land = 1 - smoothstep(SPACING * 0.22, SPACING * 0.62, distance);
+        state.element.style.setProperty('--land', land.toFixed(3));
+
+        const visible = fade > 0.005 && depth < SPACING * 0.42;
+        if (!visible) {
+          if (state.element.style.visibility !== 'hidden') {
+            state.element.style.visibility = 'hidden';
+            state.element.style.opacity = '0';
+            state.element.style.pointerEvents = 'none';
+            state.element.setAttribute('aria-hidden', 'true');
+            state.element.setAttribute('inert', '');
+          }
+          continue;
+        }
+
+        const y = clamp(depth * 0.055, -70, 40);
+        // Lateral drift peaks mid-travel and is exactly zero at a station, so
+        // a section always settles dead centre — no creeping overflow.
+        const drift = clamp(distance / (SPACING * 0.5), 0, 1);
+        const x = lateral[i] * drift * -1;
+
+        state.element.style.visibility = 'visible';
+        state.element.style.opacity = String(fade);
+        state.element.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${depth.toFixed(2)}px)`;
+        state.element.style.pointerEvents = fade > 0.6 ? 'auto' : 'none';
+        state.element.style.zIndex = String(100 - Math.round(distance / 10));
+
+        const isFocus = distance < SPACING * 0.3;
+        if (isFocus) {
+          state.element.removeAttribute('aria-hidden');
+          state.element.removeAttribute('inert');
+          state.element.classList.add('stagger-on');
+          state.element.querySelectorAll('.js-reveal:not(.is-revealed)').forEach((item) => item.classList.add('is-revealed'));
+        } else {
+          state.element.classList.remove('stagger-on');
+          state.element.setAttribute('aria-hidden', 'true');
+          state.element.setAttribute('inert', '');
+        }
+      }
+    }
+    // Hidden stations must never stay in the keyboard tab order, even
+    // before the first focus gate runs. Apply inert to every non-active
+    // station once, then keep it in sync in updateScenes().
+    sceneStates.forEach((state, i) => {
+      if (i !== activeIndex) { state.element.setAttribute('aria-hidden', 'true'); state.element.setAttribute('inert', ''); }
+    });
+
+    /* ---- fit: keep each station inside its frame ------------------ */
+    function fitScenes() {
+      scenes.forEach((element, index) => {
+        if (index === 0) return; // hero is full-bleed by design
+        const inner = $('.scene-inner', element);
+        if (!inner) return;
+        const available = element.clientHeight - parseFloat(getComputedStyle(element).paddingTop) - parseFloat(getComputedStyle(element).paddingBottom);
+        const natural = inner.scrollHeight;
+        if (!natural || available <= 0) return;
+        const scaled = Math.min(1, available / natural);
+        inner.style.setProperty('--fit', String(Math.max(0.62, scaled)));
+      });
+    }
+
+    /* ---- chrome --------------------------------------------------- */
+    function updateChrome(p, index) {
+      if (progressBar) progressBar.style.transform = `scaleX(${p})`;
+
+      const journeyOn = p > 0.095;
+      if (header) {
+        // the hero carries its own bar; the site frame arrives with Studio
+        header.classList.toggle('is-visible', journeyOn);
+        header.classList.toggle('scrolled', p > 0.14);
+      }
+      if (rail) rail.classList.toggle('is-visible', journeyOn);
+
+      if (floatingCta) {
+        const show = p > 0.55 && index < 7;
+        floatingCta.classList.toggle('visible', show);
+      }
+
+      if (footer) {
+        footer.classList.toggle('is-visible', p > 0.955);
+      }
+
+      if (floatingLabel) {
+        const station = STATIONS[activeIndex];
+        if (station && floatingLabel.textContent !== `مشاوره: ${station.label}`) {
+          floatingLabel.textContent = `مشاوره: ${station.label}`;
+        }
+      }
+
+      if (railCount) {
+        railCount.textContent = String(index + 1).padStart(2, '0');
+      }
+
+      if (railButtons.length) {
+        const nearest = Math.round(p / STEP);
+        railButtons.forEach((button, i) => {
+          button.classList.toggle('is-active', i === index);
+          button.classList.toggle('is-passed', i < nearest);
+          if (i === index) button.setAttribute('aria-current', 'step'); else button.removeAttribute('aria-current');
+        });
+      }
+    }
+
+    /* ---- main loop ------------------------------------------------ */
+    let rafId = 0;
+
+    let lastFrame = 0;
+
+    function tick(now) {
+      rafId = requestAnimationFrame(tick);
+      const stamp = now || (typeof performance !== 'undefined' ? performance.now() : Date.now());
+      const dt = lastFrame ? Math.min(Math.max((stamp - lastFrame) / 1000, 0.001), 0.05) : 0.016;
+      lastFrame = stamp;
+
+      target = readProgress();
+      // ONE smoothed value, shared by the camera, the stations and the chrome.
+      // Damped in time (not per frame), so a steady 60 Hz and a struggling
+      // 30 Hz settle at the same rate and nothing can drift out of step.
+      const ease = 1 - Math.exp(-dt / 0.075);
+      progress += (target - progress) * ease;
+      if (Math.abs(target - progress) < 0.00002) progress = target;
+
+      const index = clamp(Math.round(progress / STEP), 0, SCENE_COUNT - 1);
+      if (index !== activeIndex) {
+        activeIndex = index;
+        body.dataset.station = STATIONS[index].key;
+      }
+
+      // Chrome colour follows the station, not a frame-rate dependent fade:
+      // CSS owns the transition, so slow devices switch in the same place.
+      const isDark = (activeIndex === 4 || activeIndex === 7)
+        && Math.abs(progress - stationProgress(activeIndex)) < STEP * 0.55;
+      // the chrome rules are scoped to html.cinema, so the class lives there
+      root.classList.toggle('is-dark-station', isDark);
+
+      updateScenes(progress);
+      updateChrome(progress, activeIndex);
+
+      if (window.memariWorld) window.memariWorld.setProgress(progress);
+
+      // marquee speed answers the scroll even though the band is a 3D sign
+      if (marqueeDrift) {
+        const speed = 1 + Math.min(Math.abs(velocity) / 90, 3.4);
+        marqueeDrift.timeScale(speed);
+      }
+    }
+
+    function startLoop() {
+      if (!rafId && !document.hidden) rafId = requestAnimationFrame(tick);
+    }
+    function stopLoop() {
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+
+    /* ---- marquee (becomes the world signage; DOM copy stays for SEO) */
+    const marqueeTrack = $('.marquee-track');
+    let marqueeDrift = null;
+    if (window.gsap && marqueeTrack) {
+      marqueeDrift = window.gsap.to(marqueeTrack, {
+        xPercent: -50,
+        duration: 34,
+        ease: 'none',
+        repeat: -1
+      });
+    }
+
+    /* ---- navigation ---------------------------------------------- */
+    const anchorIndex = (hash) => {
+      const clean = (hash || '').replace('#', '').trim();
+      if (!clean || clean === 'top') return 0;
+      if (clean === 'project-inquiry' || clean === 'inquiry') return 7;
+      const found = STATIONS.findIndex((station) => station.key === clean);
+      if (found !== -1) return found;
+      return 0;
+    };
+
+    function scrollToProgress(p) {
+      const y = clamp(p, 0, 1) * maxScroll();
+      if (lenis) {
+        lenis.scrollTo(y, {
+          duration: 1.8,
+          // in-out: the camera leaves and arrives at zero velocity
+          easing: (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+          lock: false
+        });
+      } else {
+        window.scrollTo({ top: y, behavior: 'smooth' });
+      }
+    }
+
+    function goTo(index) {
+      const clamped = clamp(index, 0, SCENE_COUNT - 1);
+      closeMenu();
+      // Keyboard users must not be left focused inside a station that the
+      // inert gate is about to freeze; move focus to the page itself.
+      const active = document.activeElement;
+      if (active && active !== document.body && scenes[clamped] && !scenes[clamped].contains(active)) {
+        if (active.blur) active.blur();
+      }
+      scrollToProgress(stationProgress(clamped));
+    }
+
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest('a[href^="#"]');
+      if (!link) return;
+      const href = link.getAttribute('href');
+      if (!href || href === '#') return;
+      event.preventDefault();
+      const index = anchorIndex(href);
+      goTo(index);
+      // update the address without a second jump
+      if (history && history.replaceState) {
+        history.replaceState(null, '', `#${href.replace('#', '')}`);
+      }
+    });
+
+    /* ---- keyboard ------------------------------------------------- */
+    document.addEventListener('keydown', (event) => {
+      const tag = (event.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || event.target.isContentEditable) return;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+      switch (event.key) {
+        case 'ArrowDown':
+        case 'ArrowRight':
+        case 'PageDown':
+          event.preventDefault();
+          goTo(activeIndex + 1);
+          break;
+        case 'ArrowUp':
+        case 'ArrowLeft':
+        case 'PageUp':
+          event.preventDefault();
+          goTo(activeIndex - 1);
+          break;
+        case 'Home':
+          event.preventDefault();
+          goTo(0);
+          break;
+        case 'End':
+          event.preventDefault();
+          goTo(SCENE_COUNT - 1);
+          break;
+        default:
+          break;
+      }
+    });
+
+    /* ---- services: preview plate follows the pointer -------------- */
+    const servicesSection = $('.services');
+    const preview = $('.service-preview');
+    const previewImage = preview && $('img', preview);
+    if (servicesSection && preview && previewImage && finePointer && window.gsap) {
+      const moveX = window.gsap.quickTo(preview, 'x', { duration: 0.55, ease: 'power3.out' });
+      const moveY = window.gsap.quickTo(preview, 'y', { duration: 0.55, ease: 'power3.out' });
+      let current = '';
+      servicesSection.addEventListener('pointermove', (event) => {
+        moveX(event.clientX);
+        moveY(event.clientY);
+      });
+      $$('.service-list a', servicesSection).forEach((row) => {
+        row.addEventListener('pointerenter', () => {
+          const source = row.dataset.img;
+          if (source && source !== current) {
+            current = source;
+            previewImage.src = source;
+          }
+          preview.classList.add('is-on');
+        });
+      });
+      servicesSection.addEventListener('pointerleave', () => preview.classList.remove('is-on'));
+    }
+
+    /* ---- magnetic actions ----------------------------------------- */
+    if (window.gsap && finePointer) {
+      $$('.header-contact, .contact-cta').forEach((element) => {
+        const moveX = window.gsap.quickTo(element, 'x', { duration: 0.5, ease: 'power3.out' });
+        const moveY = window.gsap.quickTo(element, 'y', { duration: 0.5, ease: 'power3.out' });
+        element.addEventListener('pointermove', (event) => {
+          const rect = element.getBoundingClientRect();
+          moveX((event.clientX - (rect.left + rect.width / 2)) * 0.18);
+          moveY((event.clientY - (rect.top + rect.height / 2)) * 0.24);
+        });
+        element.addEventListener('pointerleave', () => {
+          moveX(0);
+          moveY(0);
+        });
+      });
+    }
+
+    /* ---- entrance & readiness ------------------------------------- */
+    function enter() {
+      root.classList.remove('cinema-pending');
+      setTrack();
+      progress = readProgress();
+      lastScroll = window.scrollY || 0;
+      target = progress;
+      activeIndex = clamp(Math.round(progress / STEP), 0, SCENE_COUNT - 1);
+      body.dataset.station = STATIONS[activeIndex].key;
+      updateScenes(progress);
+      updateChrome(progress, activeIndex);
+      fitScenes();
+
+      $$('.project, .process-step, .service-list a').forEach((item, index) => {
+        item.classList.add('js-reveal');
+        item.classList.remove('is-revealed');
+      });
+
+      /* Staggered reveal: tag inner elements with their order, then let the
+         focus gate in updateScenes play them and reset them. Both this
+         tagging and the CSS live behind the cinema class, so classic
+         (reduced-motion) reading stays fully visible. */
+      const animOrder = [
+        ['.section-kicker', 'line'],
+        ['.works-heading', null],
+        ['.works-heading>p', null],
+        ['.mini-image', 'media'],
+        ['.micro-note', null],
+        ['.intro-copy .eyebrow', null],
+        ['.intro-copy .display-heading', null],
+        ['.intro-copy .body-copy', null],
+        ['.intro-meta', null],
+        ['.intro-statement', null],
+        ['.vision-image', 'media'],
+        ['.vision-content .eyebrow', null],
+        ['.vision-content .display-heading', null],
+        ['.vision-content .body-copy', null],
+        ['.approach-list>div', null],
+        ['.services-head .display-heading', null],
+        ['.services-head>p', null],
+        ['.service-list a', null],
+        ['.founder-portrait', 'media'],
+        ['.founder-copy .eyebrow', null],
+        ['.founder-copy .display-heading', null],
+        ['.founder-copy .body-copy', null],
+        ['.founder-signature', null],
+        ['.process .display-heading', null],
+        ['.process-step', null],
+        ['.contact-main .eyebrow', null],
+        ['.contact-title', null],
+        ['.contact-main>p:not(.eyebrow)', null],
+        ['.contact-cta', null],
+        ['.inquiry-form label', null],
+        ['.inquiry-form button', null],
+        ['.contact-foot>div', null]
+      ];
+      scenes.slice(1).forEach((scene) => {
+        let step = 0;
+        animOrder.forEach(([selector, variant]) => {
+          scene.querySelectorAll(selector).forEach((element) => {
+            element.dataset.anim = variant || '';
+            element.style.setProperty('--anim-step', step);
+            step += 1;
+          });
+        });
+        scene.querySelectorAll('.project').forEach((card, cardIndex) => {
+          card.style.setProperty('--anim-step', 3 + cardIndex);
+          let innerStep = 0;
+          card.querySelectorAll('.project-visual,.project-info').forEach((element) => {
+            element.dataset.anim = element.classList.contains('project-visual') ? 'media' : '';
+            element.style.setProperty('--anim-step', innerStep);
+            innerStep += 1;
+          });
+        });
+      });
+
+      if (window.memariWorld) {
+        window.memariWorld.setVisible(true);
+        window.memariWorld.intro();
+        window.memariWorld.setProgress(progress);
+      }
+
+      if (window.gsap) {
+        window.gsap.timeline({ defaults: { ease: 'power3.out' } })
+          .from('.hero-bar > *', { y: -18, opacity: 0, duration: 0.9, stagger: 0.06 }, 0.15)
+          .from('.hero-index', { opacity: 0, y: 14, duration: 0.8 }, 0.4)
+          .from('.hero-title', { opacity: 0, yPercent: 12, duration: 1.3 }, 0.46)
+          .from('.hero-foot-copy > *, .hero-scroll', { opacity: 0, y: 22, duration: 0.9, stagger: 0.1 }, 0.95)
+          .from('.hero-spec > *', { opacity: 0, duration: 0.9, stagger: 0.08 }, 1.1);
+      }
+
+      startLoop();
+    }
+
+    /* enter() is idempotent and race-proof: whichever happens last — the
+       loader finishing or this journey initialising — starts the film. */
+    let entered = false;
+    const enterOnce = () => {
+      if (entered || !loadingDone) return;
+      entered = true;
+      enter();
+    };
+    document.addEventListener('memari:ready', enterOnce);
+    if (loadingDone) enterOnce();
+
+    /* ---- resize / orientation ------------------------------------- */
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      setTrack();
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        fitScenes();
+        progress = readProgress();
+        target = progress;
+        lastScroll = window.scrollY || 0;
+        updateScenes(progress);
+      }, 160);
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    });
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        setTrack();
+        fitScenes();
+      });
+    }
+
+    // deep link: arrive at the right station on first paint
+    const initial = (location.hash && anchorIndex(location.hash)) || 0;
+    if (initial > 0) {
+      requestAnimationFrame(() => {
+        const y = stationProgress(initial) * maxScroll();
+        window.scrollTo({ top: y, behavior: 'auto' });
+        if (lenis) lenis.scrollTo(y, { immediate: true });
+      });
+    }
+
+    setTrack();
+    progress = readProgress();
+    lastScroll = window.scrollY || 0;
+    updateScenes(progress);
+
+    /* ---- small public surface used by scene.js / diagnostics ------ */
+    window.memariJourney = {
+      goTo,
+      stationProgress,
+      get progress() { return progress; },
+      get station() { return activeIndex; },
+      get world() { return window.memariWorld ? window.memariWorld.stats() : null; }
+    };
+  }
+
+  initJourney();
+})();
