@@ -29,7 +29,7 @@ It degrades in this order: no WebGL support, reduced-motion preference, or a los
 
 - Replace the locally stored AI-generated test photos in `assets/` with ViewGlass's real project photography and installation videos. These are illustrative mockups, not client projects.
 - Replace the founder portrait placeholder with Arman Hassankhani's approved portrait.
-- Add confirmed phone, WhatsApp, Instagram, Telegram and email details. Contact information was not supplied in the client brief, so no numbers or accounts have been fabricated.
+- The ViewGlass WhatsApp number `+98 903 690 0621` is configured (`data-whatsapp="989036900621"` on `<html>`): the hero button, the form, the gallery CTA and the contact block open `wa.me/989036900621`. Still add confirmed phone, Instagram, Telegram and email details; those were not supplied, so none have been fabricated.
 - Replace the sample project titles and technical descriptions with verified project details. The three sample projects are explicitly marked as placeholders.
 - Confirm which client logos and project locations may be published.
 
@@ -41,4 +41,6 @@ It degrades in this order: no WebGL support, reduced-motion preference, or a los
 - `scene.js`: Three.js refractive glass hero (ES module, import map in `index.html`)
 - `assets/viewglass-logo.png`: transparent, optimized copy of the supplied ViewGlass logo
 
-The inquiry form is wired to WhatsApp when a destination is configured. Add `data-whatsapp="98912XXXXXXX"` to the opening `<html>` element using the verified ViewGlass WhatsApp number (country code, digits only). Until then, the form clearly explains that online delivery is not connected.
+The inquiry form and every WhatsApp button read the destination from `data-whatsapp` on the opening `<html>` element (currently `989036900621`, country code, digits only). Change that one attribute to point them at a different number; if it is removed, the form keeps the visitor's text in place and explains that online delivery is not connected.
+
+The hero carries three actions — «شروع یک پروژه», «واتساپ» and «گالری» — and «گالری» also sits in the header, the mobile menu and `/#gallery`. The gallery is a full-screen overlay (`#gallery` in `index.html`, styled at the end of `styles.css`, driven by the gallery block in `app.js`): an editorial mosaic of the seven photographs in `assets/` with a dark viewer (keyboard arrows, swipe, Escape, focus trap; Lenis is paused while it is open). Its captions and disclaimers state that the photographs are placeholders until real ViewGlass project photography replaces them.

@@ -21,6 +21,14 @@ const canvas = document.getElementById('world-canvas');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = window.matchMedia('(pointer: coarse)').matches;
 
+// Phones, tablets and low-core laptops get a lighter room: fewer lights,
+// smaller textures, a lower pixel ratio and no idle repainting. The layout is
+// identical, only the rendering budget changes.
+const cores = navigator.hardwareConcurrency || 4;
+const memory = navigator.deviceMemory || (coarse ? 4 : 8);
+const lowPower = coarse || memory <= 4 || cores <= 4;
+const ANISO = lowPower ? 1 : 4;
+
 if (canvas && !reduceMotion) {
   try {
     boot();
@@ -51,7 +59,7 @@ function boot() {
 
   const compact = coarse || window.innerWidth < 760;
   const tier = compact ? 'compact' : 'full';
-  let dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.35 : 1.7);
+  let dpr = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : compact ? 1.35 : 1.7);
   renderer.setPixelRatio(dpr);
   renderer.setClearColor(0xdedcd4, 1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -95,11 +103,13 @@ function boot() {
 
   const fill = new THREE.DirectionalLight(0xe4eef5, 0.2);
   fill.position.set(-9, 6, 14);
+  fill.visible = !lowPower;
   scene.add(fill);
 
   // one low bounce from the pale floor, so verticals separate from the walls
   const bounce = new THREE.DirectionalLight(0xf4ece0, 0.2);
   bounce.position.set(0, -8, 2);
+  bounce.visible = !lowPower;
   scene.add(bounce);
 
   const warm1 = new THREE.PointLight(0xffd9ae, 14, 34, 2);
@@ -436,7 +446,21 @@ function boot() {
     const material = new THREE.MeshStandardMaterial({ color: 0xb9b5a9, roughness: 0.8, metalness: 0 });
     textureLoader.load(src, (texture) => {
       texture.colorSpace = THREE.SRGBColorSpace;
-      texture.anisotropy = 4;
+      texture.anisotropy = ANISO;
+      // Phone GPUs pay for every texel of these photographs: halve them once
+      // at load rather than uploading 2K plates the corridor never shows 1:1.
+      if (lowPower && texture.image && Math.max(texture.image.width, texture.image.height) > 700) {
+        const image = texture.image;
+        const scale = 640 / Math.max(image.width, image.height);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        texture.dispose();
+        texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = ANISO;
+      }
       material.map = texture;
       material.color.set(0xffffff);
       material.roughness = 0.58;
@@ -640,7 +664,7 @@ function boot() {
   /* --- atmosphere: a few slow motes, very low density ----------------
      Cheap, and they give the light a volume during the dolly. */
   let motes = null;
-  if (tier === 'full') {
+  if (tier === 'full' && !lowPower) {
     const count = 260;
     const positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i += 1) {
@@ -728,6 +752,7 @@ function boot() {
     renderer.setSize(cssW, cssH, false);
     camera.aspect = cssW / cssH;
     camera.updateProjectionMatrix();
+    if (typeof motion !== 'undefined') motion.dirty = true;
   }
 
   new ResizeObserver(resize).observe(document.documentElement);
@@ -741,6 +766,7 @@ function boot() {
     introActive: false,
     running: false,
     visible: true,
+    dirty: true,
     pointerX: 0,
     pointerY: 0,
     pointerTX: 0,
@@ -758,6 +784,7 @@ function boot() {
   const pointerTarget = (x, y) => {
     motion.pointerTX = x;
     motion.pointerTY = y;
+    motion.dirty = true;
   };
 
   window.addEventListener('pointermove', (event) => {
@@ -780,10 +807,11 @@ function boot() {
     const fps = fpsSamples / fpsTime;
     fpsSamples = 0;
     fpsTime = 0;
-    if (fps < 44 && dpr > 1.05) {
+    const floorDpr = lowPower ? 0.75 : 1;
+    if (fps < 48 && dpr > floorDpr + 0.01) {
       lowFpsWindows += 1;
       if (lowFpsWindows >= 2) {
-        dpr = Math.max(1, dpr - 0.25);
+        dpr = Math.max(floorDpr, dpr - (lowPower ? 0.15 : 0.25));
         renderer.setPixelRatio(dpr);
         resize();
         lowFpsWindows = 0;
@@ -833,8 +861,10 @@ function boot() {
 
     // a very slow breath, so a paused room is alive without drifting
     const t = clock.elapsedTime;
-    camPos.y += Math.sin(t * 0.14) * 0.016;
-    camPos.x += Math.sin(t * 0.1 + 1.3) * 0.012;
+    if (!lowPower) {
+      camPos.y += Math.sin(t * 0.14) * 0.016;
+      camPos.x += Math.sin(t * 0.1 + 1.3) * 0.012;
+    }
 
     camera.position.copy(camPos);
 
@@ -875,8 +905,20 @@ function boot() {
       motes.material.opacity = 0.5 - dark * 0.25;
     }
 
-    renderer.render(scene, camera);
-    adaptQuality(dt);
+    // On phones the room only redraws when something actually moved: a held
+    // station costs nothing, which is where a scroll-through spent most of
+    // its GPU budget before. Desktops keep the continuous breath.
+    const moving = motion.dirty
+      || motion.introActive
+      || Math.abs(motion.darkTarget - motion.dark) > 0.002
+      || Math.abs(motion.pointerTX - motion.pointerX) > 0.002
+      || Math.abs(motion.pointerTY - motion.pointerY) > 0.002;
+
+    if (moving || !lowPower) {
+      renderer.render(scene, camera);
+      motion.dirty = false;
+      adaptQuality(dt);
+    }
     requestAnimationFrame(frame);
   }
 
@@ -917,22 +959,30 @@ function boot() {
   /* --- public API ----------------------------------------------------- */
   window.memariWorld = {
     setProgress(value) {
-      motion.target = THREE.MathUtils.clamp(value, 0, 1);
+      const next = THREE.MathUtils.clamp(value, 0, 1);
+      if (Math.abs(next - motion.target) > 0.00015) {
+        motion.target = next;
+        motion.dirty = true;
+      }
     },
     intro() {
       motion.introActive = true;
       motion.intro = 0;
+      motion.dirty = true;
       start();
     },
     setVisible(value) {
       motion.visible = value;
-      if (value) start();
-      else stop();
+      if (value) {
+        motion.dirty = true;
+        start();
+      } else stop();
     },
     stats() {
       return {
         tier,
         dpr,
+        frames: frameCount,
         drawCalls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
         textures: renderer.info.memory.textures,
@@ -1013,7 +1063,7 @@ function makeSlatTexture() {
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(3, 1);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = ANISO;
   return texture;
 }
 
@@ -1072,7 +1122,7 @@ function makeFeltTexture() {
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(2, 1);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.anisotropy = ANISO;
   return texture;
 }
 
@@ -1131,7 +1181,7 @@ function makeClayTexture() {
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(2, 1);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = ANISO;
   return texture;
 }
 
@@ -1184,7 +1234,7 @@ function makeFluteTexture() {
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(2, 1);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = ANISO;
   return texture;
 }
 
@@ -1239,7 +1289,7 @@ function makeWallTexture() {
 
   const texture = new THREE.CanvasTexture(c);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
+  texture.anisotropy = ANISO;
   return texture;
 }
 
@@ -1285,7 +1335,7 @@ function makeFloorTexture() {
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(6, 58);
-  texture.anisotropy = 8;
+  texture.anisotropy = ANISO;
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }

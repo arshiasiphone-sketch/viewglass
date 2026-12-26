@@ -16,6 +16,8 @@
    * Photographs that fail to load fall back to a tonal surface.
    * ------------------------------------------------------------------ */
   $$('img').forEach((img) => {
+    // the viewer's image starts without a src, so it is never "broken"
+    if (img.hasAttribute('data-viewer-img')) return;
     const fail = () => {
       img.classList.add('is-unavailable');
       if (img.parentElement) img.parentElement.classList.add('image-fallback');
@@ -115,6 +117,248 @@
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * Gallery: full-screen overlay with an editorial mosaic and a viewer.
+   * Opened from the hero, the header, the mobile menu and #gallery links.
+   * The journey's click handler ignores [data-gallery-open] so it never
+   * scrolls the page behind the overlay.
+   * ------------------------------------------------------------------ */
+  const gallery = $('#gallery');
+  if (gallery) {
+    const galleryScroll = $('[data-gallery-scroll]', gallery);
+    const frames = $$('[data-gallery-view]', gallery);
+    const viewer = $('[data-gallery-viewer]', gallery);
+    const viewerImg = $('[data-viewer-img]', viewer);
+    const viewerCount = $('[data-viewer-count]', viewer);
+    const viewerTitle = $('[data-viewer-title]', viewer);
+    const viewerCat = $('[data-viewer-cat]', viewer);
+    const viewerStage = $('[data-viewer-stage]', viewer);
+    const viewerClose = $('[data-viewer-close]', viewer);
+
+    const items = frames.map((frame) => {
+      const img = $('img', frame);
+      const num = $('.gallery-num', frame);
+      const title = $('.gallery-meta b', frame);
+      const cat = $('.gallery-meta i', frame);
+      return {
+        src: img ? img.getAttribute('src') : '',
+        alt: img ? img.getAttribute('alt') || '' : '',
+        title: title ? title.textContent.trim() : '',
+        cat: cat ? cat.textContent.trim() : '',
+        num: num ? num.textContent.trim() : ''
+      };
+    });
+
+    const gState = { open: false, view: -1, token: 0, lastFocus: null, lastTile: null, lastHash: '', touchX: 0, touchY: 0 };
+
+    const isViewerOpen = () => !viewer.hidden;
+
+    function focusables(scope) {
+      return $$('a[href],button:not([disabled]),[tabindex]:not([tabindex="-1"])', scope)
+        .filter((el) => el.offsetParent !== null && !el.closest('[hidden]'));
+    }
+
+    function syncHash(open) {
+      if (!history || !history.replaceState) return;
+      if (open) {
+        if (location.hash !== '#gallery') history.replaceState(null, '', '#gallery');
+      } else if (location.hash === '#gallery') {
+        history.replaceState(null, '', gState.lastHash || location.pathname + location.search);
+      }
+    }
+
+    function showItem(index) {
+      if (!items.length) return;
+      const next = ((index % items.length) + items.length) % items.length;
+      gState.view = next;
+      const item = items[next];
+      const token = (gState.token += 1);
+      viewerImg.classList.remove('is-loaded');
+      viewerImg.alt = item.alt;
+      viewerCount.textContent = `${item.num} / ${String(items.length).padStart(2, '0')}`;
+      viewerTitle.textContent = item.title;
+      viewerCat.textContent = item.cat;
+      const reveal = () => {
+        if (gState.token !== token) return;
+        viewerImg.classList.add('is-loaded');
+      };
+      viewerImg.onload = reveal;
+      viewerImg.src = item.src;
+      if (viewerImg.complete && viewerImg.naturalWidth > 0) requestAnimationFrame(reveal);
+      // warm the neighbours so prev / next feels instant
+      [-1, 1].forEach((step) => {
+        const neighbour = items[(next + step + items.length) % items.length];
+        if (neighbour && neighbour.src && neighbour.src !== item.src) {
+          const pre = new Image();
+          pre.src = neighbour.src;
+        }
+      });
+    }
+
+    function openViewer(index) {
+      showItem(index);
+      viewer.hidden = false;
+      // flush the display change so the fade runs from a painted start state
+      void viewer.offsetWidth;
+      viewer.classList.add('is-open');
+      if (viewerClose) viewerClose.focus({ preventScroll: true });
+    }
+
+    function closeViewer(restoreFocus) {
+      if (viewer.hidden) return;
+      viewer.classList.remove('is-open');
+      viewer.hidden = true;
+      gState.view = -1;
+      if (restoreFocus && gState.open) {
+        const tile = gState.lastTile && gState.lastTile.offsetParent ? gState.lastTile : frames[0];
+        if (tile) tile.focus({ preventScroll: true });
+      }
+    }
+
+    function openGallery() {
+      if (gState.open) return;
+      gState.open = true;
+      gState.lastFocus = document.activeElement;
+      gState.lastHash = location.hash && location.hash !== '#gallery' ? location.hash : '';
+      closeMenu();
+      gallery.hidden = false;
+      body.classList.add('gallery-open');
+      if (lenis) lenis.stop();
+      if (galleryScroll) galleryScroll.scrollTop = 0;
+      syncHash(true);
+      void gallery.offsetWidth;
+      gallery.classList.add('is-open');
+      if (galleryScroll) galleryScroll.focus({ preventScroll: true });
+    }
+
+    function closeGallery(restoreFocus = true) {
+      if (!gState.open) return;
+      if (!viewer.hidden) closeViewer(false);
+      gState.open = false;
+      gallery.classList.remove('is-open');
+      const finish = () => {
+        if (gState.open) return;
+        gallery.hidden = true;
+        body.classList.remove('gallery-open');
+        if (lenis) lenis.start();
+      };
+      if (reduce) finish();
+      else window.setTimeout(finish, 380);
+      syncHash(false);
+      const target = gState.lastFocus;
+      gState.lastFocus = null;
+      if (restoreFocus && target && typeof target.focus === 'function') {
+        if (reduce) target.focus({ preventScroll: true });
+        else window.setTimeout(() => { if (!gState.open) target.focus({ preventScroll: true }); }, 80);
+      }
+    }
+
+    document.addEventListener('click', (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target) return;
+      const opener = target.closest('[data-gallery-open]');
+      if (opener) {
+        event.preventDefault();
+        openGallery();
+        return;
+      }
+      if (!gState.open) return;
+      if (isViewerOpen() && target === viewerStage) {
+        closeViewer(true);
+        return;
+      }
+      const viewBtn = target.closest('[data-gallery-view]');
+      if (viewBtn && gallery.contains(viewBtn)) {
+        event.preventDefault();
+        closeMenu();
+        gState.lastTile = viewBtn;
+        openViewer(Number(viewBtn.getAttribute('data-gallery-view')) || 0);
+        return;
+      }
+      if (target.closest('[data-viewer-close]')) {
+        event.preventDefault();
+        closeViewer(true);
+        return;
+      }
+      if (target.closest('[data-viewer-prev]')) {
+        event.preventDefault();
+        showItem(gState.view - 1);
+        return;
+      }
+      if (target.closest('[data-viewer-next]')) {
+        event.preventDefault();
+        showItem(gState.view + 1);
+        return;
+      }
+      const closer = target.closest('[data-gallery-close]');
+      if (closer) {
+        // buttons close outright; anchor links (e.g. #contact) also let the journey navigate
+        const isAnchor = closer.tagName === 'A';
+        if (!isAnchor) event.preventDefault();
+        if (isViewerOpen()) closeViewer(false);
+        if (isAnchor) {
+          // the journey is about to smooth-scroll to the target: release the
+          // page and its smoothing layer now, not after the fade finishes
+          if (lenis) lenis.start();
+          body.classList.remove('gallery-open');
+        }
+        closeGallery(!isAnchor);
+      }
+    });
+
+    // Registered before the journey's own keyboard handler, so the overlay
+    // can claim the arrow keys, Escape and Tab while it holds focus.
+    document.addEventListener('keydown', (event) => {
+      if (!gState.open) return;
+      event.stopImmediatePropagation();
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (isViewerOpen()) closeViewer(true);
+        else closeGallery();
+        return;
+      }
+      if (isViewerOpen()) {
+        if (event.key === 'ArrowLeft') { event.preventDefault(); showItem(gState.view + 1); }
+        else if (event.key === 'ArrowRight') { event.preventDefault(); showItem(gState.view - 1); }
+      }
+      if (event.key === 'Tab') {
+        const scope = isViewerOpen() ? viewer : gallery;
+        const list = focusables(scope);
+        if (!list.length) { event.preventDefault(); return; }
+        const first = list[0];
+        const last = list[list.length - 1];
+        const active = document.activeElement;
+        const inside = scope.contains(active);
+        if (event.shiftKey && (active === first || !inside)) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && (active === last || !inside)) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    });
+
+    // swipe between photographs on touch screens (RTL: left swipe = next)
+    viewerStage.addEventListener('touchstart', (event) => {
+      const touch = event.changedTouches[0];
+      gState.touchX = touch.clientX;
+      gState.touchY = touch.clientY;
+    }, { passive: true });
+    viewerStage.addEventListener('touchend', (event) => {
+      const touch = event.changedTouches[0];
+      const dx = touch.clientX - gState.touchX;
+      const dy = touch.clientY - gState.touchY;
+      if (Math.abs(dx) < 44 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      showItem(dx < 0 ? gState.view + 1 : gState.view - 1);
+    }, { passive: true });
+
+    // deep link: /#gallery opens the overlay on first paint
+    if (location.hash === '#gallery') openGallery();
+
+    window.memariGallery = { open: openGallery, close: () => closeGallery(false) };
   }
 
   /* ------------------------------------------------------------------ *
@@ -368,7 +612,12 @@
         // itself; text then sits on a solid page, not on the moving room.
         const HOLD = SPACING * 0.22;
         const land = 1 - smoothstep(HOLD, SPACING * 0.62, distance);
-        state.element.style.setProperty('--land', land.toFixed(3));
+        const cache = state.cache || (state.cache = {});
+        const landText = land.toFixed(3);
+        if (cache.land !== landText) {
+          cache.land = landText;
+          state.element.style.setProperty('--land', landText);
+        }
 
         // While the landing layer is opaque the station is a full-bleed page:
         // perspective travel (and lateral drift) only begins once the lock
@@ -381,7 +630,9 @@
 
         const visible = fade > 0.005 && rawDepth < SPACING * 0.42;
         if (!visible) {
-          if (state.element.style.visibility !== 'hidden') {
+          if (cache.visible !== false) {
+            cache.visible = false;
+            cache.focus = false;
             state.element.style.visibility = 'hidden';
             state.element.style.opacity = '0';
             state.element.style.pointerEvents = 'none';
@@ -397,19 +648,45 @@
         const drift = clamp(travel / (SPACING * 0.5 - HOLD), 0, 1);
         const x = lateral[i] * drift * -1;
 
-        state.element.style.visibility = 'visible';
-        state.element.style.opacity = String(fade);
-        state.element.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${depth.toFixed(2)}px)`;
-        state.element.style.pointerEvents = fade > 0.6 ? 'auto' : 'none';
-        state.element.style.zIndex = String(100 - Math.round(distance / 10));
+        // Only touch the DOM when a value actually changed. Writing the same
+        // transform, opacity and class every frame kept eight full-screen
+        // layers invalidated and re-rasterised on phones even while parked.
+        if (cache.visible !== true) {
+          cache.visible = true;
+          state.element.style.visibility = 'visible';
+        }
+        const opacityText = String(fade);
+        if (cache.opacity !== opacityText) {
+          cache.opacity = opacityText;
+          state.element.style.opacity = opacityText;
+        }
+        const transformText = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${depth.toFixed(2)}px)`;
+        if (cache.transform !== transformText) {
+          cache.transform = transformText;
+          state.element.style.transform = transformText;
+        }
+        const pointerEvents = fade > 0.6 ? 'auto' : 'none';
+        if (cache.pointerEvents !== pointerEvents) {
+          cache.pointerEvents = pointerEvents;
+          state.element.style.pointerEvents = pointerEvents;
+        }
+        const zIndex = String(100 - Math.round(distance / 10));
+        if (cache.zIndex !== zIndex) {
+          cache.zIndex = zIndex;
+          state.element.style.zIndex = zIndex;
+        }
 
         const isFocus = distance < SPACING * 0.3;
         if (isFocus) {
-          state.element.removeAttribute('aria-hidden');
-          state.element.removeAttribute('inert');
-          state.element.classList.add('stagger-on');
-          state.element.querySelectorAll('.js-reveal:not(.is-revealed)').forEach((item) => item.classList.add('is-revealed'));
-        } else {
+          if (cache.focus !== true) {
+            cache.focus = true;
+            state.element.removeAttribute('aria-hidden');
+            state.element.removeAttribute('inert');
+            state.element.classList.add('stagger-on');
+            state.element.querySelectorAll('.js-reveal:not(.is-revealed)').forEach((item) => item.classList.add('is-revealed'));
+          }
+        } else if (cache.focus !== false) {
+          cache.focus = false;
           state.element.classList.remove('stagger-on');
           state.element.setAttribute('aria-hidden', 'true');
           state.element.setAttribute('inert', '');
@@ -438,8 +715,12 @@
     }
 
     /* ---- chrome --------------------------------------------------- */
+    let lastBar = -1;
     function updateChrome(p, index) {
-      if (progressBar) progressBar.style.transform = `scaleX(${p})`;
+      if (progressBar && Math.abs(p - lastBar) > 0.0004) {
+        lastBar = p;
+        progressBar.style.transform = `scaleX(${p})`;
+      }
 
       const journeyOn = p > 0.095;
       if (header) {
@@ -466,7 +747,8 @@
       }
 
       if (railCount) {
-        railCount.textContent = String(index + 1).padStart(2, '0');
+        const nextCount = String(index + 1).padStart(2, '0');
+        if (railCount.textContent !== nextCount) railCount.textContent = nextCount;
       }
 
       if (railButtons.length) {
@@ -584,6 +866,8 @@
       if (!link) return;
       const href = link.getAttribute('href');
       if (!href || href === '#') return;
+      // the gallery overlay owns its own triggers; never scroll the journey behind it
+      if (link.hasAttribute('data-gallery-open')) return;
       event.preventDefault();
       const index = anchorIndex(href);
       goTo(index);

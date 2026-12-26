@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" data-whatsapp="989036900621">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -31,7 +31,17 @@
   {"@context":"https://schema.org","@type":"LocalBusiness","url":"/","image":"assets/og-image.jpg","logo":"assets/favicon.png","name":"ViewGlass","alternateName":"ویوگلاس","description":"طراحی، مهندسی و اجرای سازه‌های شیشه‌ای مدرن در تهران و کرج","founder":{"@type":"Person","name":"آرمان حسنخانی"},"address":{"@type":"PostalAddress","addressLocality":"تهران","addressRegion":"تهران","addressCountry":"IR"},"areaServed":["تهران","کرج","ایران"],"knowsAbout":["نرده شیشه‌ای","شیشه بالکنی","سقف متحرک","کابین دوش شیشه‌ای","پارتیشن شیشه‌ای"]}
   </script>
   <link rel="stylesheet" href="assets/fonts/fonts.css">
-  <link rel="stylesheet" href="styles.css?v=prod5" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./assets/vendor/three/three.module.js",
+      "three/addons/": "./assets/vendor/three/addons/"
+    }
+  }
+  </script>
+  <link rel="modulepreload" href="assets/vendor/three/three.module.js">
+  <link rel="modulepreload" href="assets/vendor/three/addons/environments/RoomEnvironment.js">
+  <link rel="stylesheet" href="styles.css?v=prod7" />
   <script>
     document.documentElement.classList.add('js');
     /* Safety net: if the WebGL module never starts (old browser, blocked script,
@@ -51,16 +61,8 @@
   </script>
   <script defer src="assets/vendor/gsap.min.js"></script>
   <script defer src="assets/vendor/lenis.min.js"></script>
-  <script defer src="app.js?v=prod5"></script>
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "./assets/vendor/three/three.module.js",
-      "three/addons/": "./assets/vendor/three/addons/"
-    }
-  }
-  </script>
-  <script type="module" src="scene.js?v=prod5"></script>
+  <script defer src="app.js?v=prod7"></script>
+  <script type="module" src="scene.js?v=prod7"></script>
 </head>
 <body class="is-loading">
   <noscript>
@@ -107,6 +109,7 @@
     <a class="wordmark" href="#top" aria-label="ViewGlass خانه"><img width="260" height="143" src="assets/viewglass-logo.png" alt="ViewGlass"></a>
     <nav class="desktop-nav" aria-label="ناوبری اصلی">
       <a href="#works"><span>پروژه‌ها</span></a>
+      <a href="#gallery" data-gallery-open aria-haspopup="dialog" aria-controls="gallery"><span>گالری</span></a>
       <a href="#studio"><span>درباره ما</span></a>
       <a href="#services"><span>خدمات</span></a>
       <a href="#process"><span>فرآیند</span></a>
@@ -115,7 +118,7 @@
     <button class="menu-toggle" aria-label="باز کردن منو" aria-expanded="false"><span></span><span></span></button>
   </header>
   <div class="mobile-menu" aria-hidden="true">
-    <a href="#works">پروژه‌ها</a><a href="#studio">درباره ما</a><a href="#services">خدمات</a><a href="#process">فرآیند</a><a href="#contact">ارتباط با ما ↙</a>
+    <a href="#works">پروژه‌ها</a><a href="#gallery" data-gallery-open aria-haspopup="dialog" aria-controls="gallery">گالری</a><a href="#studio">درباره ما</a><a href="#services">خدمات</a><a href="#process">فرآیند</a><a href="#contact">ارتباط با ما ↙</a>
   </div>
 
   <main>
@@ -142,7 +145,11 @@
         <div class="hero-foot">
           <div class="hero-foot-copy">
             <p>طراحی و اجرای سازه‌های شیشه‌ای<br>با دقتی که در جزئیات دیده می‌شود.</p>
-            <a class="hero-cta" href="#contact"><span>شروع یک پروژه</span><i>↙</i></a>
+            <div class="hero-actions" role="group" aria-label="اقدام‌های اصلی">
+              <a class="hero-cta" href="#contact"><span>شروع یک پروژه</span><i>↙</i></a>
+              <a class="hero-btn hero-btn-wa" href="https://wa.me/989036900621?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C%20%D8%A8%D8%B1%D8%A7%DB%8C%20%D8%B7%D8%B1%D8%A7%D8%AD%DB%8C%20%D9%88%20%D8%A7%D8%AC%D8%B1%D8%A7%DB%8C%20%DB%8C%DA%A9%20%D9%BE%D8%B1%D9%88%DA%98%D9%87%20%D8%B4%DB%8C%D8%B4%D9%87%E2%80%8C%D8%A7%DB%8C%20%D8%A8%D8%A7%20ViewGlass%20%DA%AF%D9%81%D8%AA%DA%AF%D9%88%20%D9%85%DB%8C%E2%80%8C%DA%A9%D9%86%D9%85." target="_blank" rel="noopener noreferrer" aria-label="گفتگو در واتساپ"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12.04 2a9.9 9.9 0 0 0-8.42 15.14L2 22l4.98-1.58A9.9 9.9 0 1 0 12.04 2Zm0 18.05a8.1 8.1 0 0 1-4.13-1.13l-.3-.18-2.95.94.95-2.86-.2-.3a8.14 8.14 0 1 1 6.63 3.53Zm4.47-6.07c-.24-.12-1.45-.71-1.67-.79-.23-.08-.39-.12-.55.12-.16.24-.63.79-.77.95-.14.16-.28.18-.53.06a6.64 6.64 0 0 1-1.95-1.2 7.3 7.3 0 0 1-1.35-1.68c-.14-.24-.02-.37.1-.49.11-.11.25-.28.37-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.42-.55-.42h-.47a.9.9 0 0 0-.65.3 2.73 2.73 0 0 0-.85 2.03 4.74 4.74 0 0 0 1 2.52 10.86 10.86 0 0 0 4.64 4.1c.65.28 1.15.45 1.55.57.65.21 1.24.18 1.71.11.52-.08 1.6-.65 1.82-1.28.23-.63.23-1.17.16-1.28-.07-.12-.23-.19-.47-.31Z"/></svg><span>واتساپ</span></a>
+              <a class="hero-btn hero-btn-gallery" href="#gallery" data-gallery-open aria-haspopup="dialog" aria-controls="gallery"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7.5" height="7.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>گالری</span></a>
+            </div>
           </div>
           <div class="hero-scroll" aria-hidden="true"><span>SCROLL TO ENTER</span><i></i></div>
         </div>
@@ -338,13 +345,13 @@
             <label for="field-type">نوع پروژه<select id="field-type" name="project"><option value="نرده شیشه‌ای">نرده شیشه‌ای</option><option value="شیشه بالکنی">شیشه بالکنی</option><option value="سقف متحرک">سقف متحرک</option><option value="کابین دوش و پارتیشن">کابین دوش و پارتیشن</option><option value="سازه شیشه‌ای تجاری">سازه شیشه‌ای تجاری</option><option value="سایر">سایر</option></select></label>
             <label class="inquiry-message">توضیحات کوتاه<textarea id="field-message" name="message" rows="3" placeholder="شهر، ابعاد تقریبی و توضیح پروژه"></textarea></label>
             <button type="submit"><span>آماده‌سازی درخواست</span><i>↙</i></button>
-            <p class="form-note" role="status" aria-live="polite">درخواست شما آماده ارسال است. پس از ثبت شماره واتساپ مجموعه، ارسال آنلاین فعال می‌شود.</p><p class="form-error" role="alert" hidden></p>
+            <p class="form-note" role="status" aria-live="polite">با تکمیل فرم، متن درخواست در واتساپ ViewGlass آماده ارسال می‌شود.</p><p class="form-error" role="alert" hidden></p>
           </form>
         </div>
         <div class="contact-foot">
           <div><span>FOUNDER</span><strong>آرمان حسنخانی</strong></div>
           <div><span>LOCATION</span><strong>تهران و کرج</strong></div>
-          <div><span>CONTACT</span><strong>شماره تماس و شبکه‌های اجتماعی پس از دریافت اطلاعات نهایی ثبت می‌شوند.</strong></div>
+          <div><span>WHATSAPP</span><strong><a href="https://wa.me/989036900621" target="_blank" rel="noopener noreferrer" dir="ltr">+98 903 690 0621</a></strong></div>
         </div>
       </div>
     </section>
@@ -358,5 +365,121 @@
   </footer>
 
   <div class="floating-cta"><span class="floating-label">درخواست مشاوره</span><a href="#contact" aria-label="درخواست مشاوره">↙</a></div>
+
+  <!-- Gallery: full-screen overlay with an editorial mosaic and a viewer -->
+  <div class="gallery" id="gallery" role="dialog" aria-modal="true" aria-labelledby="gallery-title" hidden>
+    <div class="gallery-top">
+      <div class="gallery-brand">
+        <img width="260" height="143" src="assets/viewglass-logo.png" alt="ViewGlass">
+        <span class="gallery-brand-label">گالری تصاویر<i>/ GALLERY</i></span>
+      </div>
+      <button class="gallery-close" type="button" data-gallery-close aria-label="بستن گالری"><span>بستن</span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    </div>
+
+    <div class="gallery-scroll" data-gallery-scroll data-lenis-prevent tabindex="-1">
+      <div class="gallery-inner">
+        <header class="gallery-intro">
+          <div>
+            <p class="gallery-kicker"><span>VIEWGLASS / SELECTED FRAMES</span><span dir="ltr">01 — 07</span></p>
+            <h2 class="gallery-title" id="gallery-title">شیشه، در قاب <em>نور و فضا</em></h2>
+          </div>
+          <div class="gallery-intro-copy">
+            <p>نگاهی نزدیک به جزئیات کار: نرده‌های شیشه‌ای، پنجره‌های قدی، کابین دوش و تراس‌هایی که شیشه را به بخشی از معماری تبدیل می‌کنند. برای دیدن هر تصویر در اندازه کامل، روی آن بزنید.</p>
+            <p class="gallery-disclaimer"><i aria-hidden="true"></i>تصاویر آزمایشی‌اند؛ پس از تکمیل پروژه‌های واقعی ViewGlass جایگزین می‌شوند.</p>
+          </div>
+        </header>
+
+        <div class="gallery-grid">
+          <figure class="gallery-item gallery-item--wide">
+            <button class="gallery-frame" type="button" data-gallery-view="0" aria-label="بزرگ‌نمایی تصویر: ویلای کوهستان، تراس و استخر بی‌نهایت">
+              <img src="assets/hero-villa.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="ویلای مدرن کوهستان با تراس شیشه‌ای و استخر بی‌نهایت رو به شهر">
+              <span class="gallery-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" focusable="false"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="gallery-cap"><span class="gallery-num">01</span><span class="gallery-meta"><b>ویلای کوهستان</b><i>ویلا · تراس و استخر بی‌نهایت</i></span></span>
+            </button>
+          </figure>
+
+          <figure class="gallery-item">
+            <button class="gallery-frame" type="button" data-gallery-view="1" aria-label="بزرگ‌نمایی تصویر: نشیمن رو به باغ">
+              <img src="assets/living-room.jpg" width="627" height="627" loading="lazy" decoding="async" alt="نشیمن روشن با پنجره‌های سرتاسری رو به باغ و نور طبیعی">
+              <span class="gallery-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" focusable="false"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="gallery-cap"><span class="gallery-num">02</span><span class="gallery-meta"><b>نشیمن رو به باغ</b><i>مسکونی · پنجره قدی</i></span></span>
+            </button>
+          </figure>
+
+          <figure class="gallery-item">
+            <button class="gallery-frame" type="button" data-gallery-view="2" aria-label="بزرگ‌نمایی تصویر: نرده شیشه‌ای و اتصالات فلزی">
+              <img src="assets/glass-railing.jpg" width="627" height="627" loading="lazy" decoding="async" alt="نرده شیشه‌ای بدون قاب با اتصالات فلزی روی لبه سنگی تراس">
+              <span class="gallery-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" focusable="false"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="gallery-cap"><span class="gallery-num">03</span><span class="gallery-meta"><b>نرده شیشه‌ای</b><i>جزئیات · اتصالات فلزی</i></span></span>
+            </button>
+          </figure>
+
+          <figure class="gallery-item">
+            <button class="gallery-frame" type="button" data-gallery-view="3" aria-label="بزرگ‌نمایی تصویر: استخر بی‌نهایت و تراس">
+              <img src="assets/villa-pool.jpg" width="627" height="627" loading="lazy" decoding="async" alt="استخر بی‌نهایت در کنار تراس شیشه‌ای ویلا با منظره کوهستان">
+              <span class="gallery-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" focusable="false"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="gallery-cap"><span class="gallery-num">04</span><span class="gallery-meta"><b>استخر بی‌نهایت</b><i>ویلا · تراس شیشه‌ای</i></span></span>
+            </button>
+          </figure>
+
+          <figure class="gallery-item">
+            <button class="gallery-frame" type="button" data-gallery-view="4" aria-label="بزرگ‌نمایی تصویر: کابین دوش شیشه‌ای">
+              <img src="assets/shower.jpg" width="627" height="627" loading="lazy" decoding="async" alt="کابین دوش شیشه‌ای بدون قاب در حمام سنگ مرمر">
+              <span class="gallery-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" focusable="false"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="gallery-cap"><span class="gallery-num">05</span><span class="gallery-meta"><b>کابین دوش</b><i>فضای مرطوب · شیشه سکوریت</i></span></span>
+            </button>
+          </figure>
+
+          <figure class="gallery-item gallery-item--wide">
+            <button class="gallery-frame" type="button" data-gallery-view="5" aria-label="بزرگ‌نمایی تصویر: نشیمن با دیوار شیشه‌ای">
+              <img src="assets/og-image.jpg" width="1200" height="630" loading="lazy" decoding="async" alt="نشیمن با دیوار شیشه‌ای سرتاسری رو به چمن و درختان باغ">
+              <span class="gallery-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" focusable="false"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="gallery-cap"><span class="gallery-num">06</span><span class="gallery-meta"><b>دیوار شیشه‌ای</b><i>مسکونی · پنجره سرتاسری</i></span></span>
+            </button>
+          </figure>
+
+          <figure class="gallery-item gallery-item--tall">
+            <button class="gallery-frame" type="button" data-gallery-view="6" aria-label="بزرگ‌نمایی تصویر: ویلای کوهستان، قاب عمودی">
+              <img src="assets/hero-villa-mobile.jpg" width="800" height="1100" loading="lazy" decoding="async" alt="نمای عمودی ویلای کوهستان، تراس شیشه‌ای و استخر در نور غروب">
+              <span class="gallery-zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" focusable="false"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+              <span class="gallery-cap"><span class="gallery-num">07</span><span class="gallery-meta"><b>ویلای کوهستان</b><i>ویلا · قاب عمودی</i></span></span>
+            </button>
+          </figure>
+        </div>
+
+        <section class="gallery-foot" aria-label="شروع همکاری">
+          <div>
+            <p class="gallery-kicker"><span>START A PROJECT</span></p>
+            <h3>پروژه‌ای در ذهن دارید؟<br><em>گفتگو را شروع کنیم.</em></h3>
+          </div>
+          <div class="gallery-foot-actions">
+            <a class="gallery-cta" href="#contact" data-gallery-close><span>شروع یک پروژه</span><i>↙</i></a>
+            <a class="gallery-wa" href="https://wa.me/989036900621?text=%D8%B3%D9%84%D8%A7%D9%85%D8%8C%20%D8%A8%D8%B1%D8%A7%DB%8C%20%D8%B7%D8%B1%D8%A7%D8%AD%DB%8C%20%D9%88%20%D8%A7%D8%AC%D8%B1%D8%A7%DB%8C%20%DB%8C%DA%A9%20%D9%BE%D8%B1%D9%88%DA%98%D9%87%20%D8%B4%DB%8C%D8%B4%D9%87%E2%80%8C%D8%A7%DB%8C%20%D8%A8%D8%A7%20ViewGlass%20%DA%AF%D9%81%D8%AA%DA%AF%D9%88%20%D9%85%DB%8C%E2%80%8C%DA%A9%D9%86%D9%85." target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12.04 2a9.9 9.9 0 0 0-8.42 15.14L2 22l4.98-1.58A9.9 9.9 0 1 0 12.04 2Zm0 18.05a8.1 8.1 0 0 1-4.13-1.13l-.3-.18-2.95.94.95-2.86-.2-.3a8.14 8.14 0 1 1 6.63 3.53Zm4.47-6.07c-.24-.12-1.45-.71-1.67-.79-.23-.08-.39-.12-.55.12-.16.24-.63.79-.77.95-.14.16-.28.18-.53.06a6.64 6.64 0 0 1-1.95-1.2 7.3 7.3 0 0 1-1.35-1.68c-.14-.24-.02-.37.1-.49.11-.11.25-.28.37-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.42-.55-.42h-.47a.9.9 0 0 0-.65.3 2.73 2.73 0 0 0-.85 2.03 4.74 4.74 0 0 0 1 2.52 10.86 10.86 0 0 0 4.64 4.1c.65.28 1.15.45 1.55.57.65.21 1.24.18 1.71.11.52-.08 1.6-.65 1.82-1.28.23-.63.23-1.17.16-1.28-.07-.12-.23-.19-.47-.31Z"/></svg><span>گفتگو در واتساپ</span></a>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="gallery-viewer" data-gallery-viewer role="dialog" aria-modal="true" aria-label="نمایش تصویر" hidden>
+      <div class="viewer-top">
+        <span class="viewer-count" data-viewer-count dir="ltr"></span>
+        <button class="viewer-close" type="button" data-viewer-close aria-label="بستن نمایش تصویر"><span>بستن</span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      </div>
+      <div class="viewer-stage" data-viewer-stage>
+        <img class="viewer-img" data-viewer-img alt="" decoding="async">
+      </div>
+      <div class="viewer-bar">
+        <div class="viewer-caption">
+          <span class="viewer-cat" data-viewer-cat></span>
+          <h3 class="viewer-title" data-viewer-title></h3>
+          <p class="viewer-note">تصویر آزمایشی؛ جایگزین با پروژه واقعی ViewGlass</p>
+        </div>
+        <div class="viewer-nav">
+          <button type="button" data-viewer-prev aria-label="تصویر قبلی"><i aria-hidden="true">→</i><span>قبلی</span></button>
+          <button type="button" data-viewer-next aria-label="تصویر بعدی"><span>بعدی</span><i aria-hidden="true">←</i></button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

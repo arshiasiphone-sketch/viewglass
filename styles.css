@@ -189,17 +189,28 @@ body.hero-mode .site-header.is-visible{transform:none;opacity:1;visibility:visib
   display:flex;align-items:flex-end;justify-content:space-between;gap:clamp(20px,4vw,60px);
   padding:clamp(16px,2.4vw,32px) 0 clamp(14px,1.8vw,22px);
 }
-.hero-foot-copy{display:flex;align-items:center;gap:clamp(18px,3vw,44px);flex-wrap:wrap}
+.hero-foot-copy{display:flex;align-items:center;gap:clamp(18px,3vw,44px);flex-wrap:wrap;min-width:0}
 .hero-foot-copy p{margin:0;max-width:320px;font-size:clamp(11.5px,1.05vw,13px);line-height:2;color:rgba(255,255,255,.96)}
-.hero-cta{
-  display:inline-flex;align-items:center;gap:clamp(20px,2.6vw,40px);
-  padding:13px 20px;border:1px solid rgba(255,255,255,.5);border-radius:60px;
-  font-size:12px;color:var(--paper);background:rgba(12,14,12,.22);
+/* The three hero actions share one pill language: the primary start button
+   carries the weight, WhatsApp is the one solid green note, the gallery is a
+   quiet outline. They sit in one row and wrap as a group, never as orphans. */
+.hero-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hero-cta,.hero-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  min-height:46px;padding:0 20px;border:1px solid rgba(255,255,255,.5);border-radius:60px;
+  font-size:12px;font-weight:500;line-height:1;white-space:nowrap;color:var(--paper);
+  background:rgba(12,14,12,.26);
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
-  transition:background .45s var(--ease),color .45s var(--ease),transform .45s var(--ease);
+  transition:background .45s var(--ease),color .45s var(--ease),border-color .45s var(--ease),transform .45s var(--ease);
 }
+.hero-cta{gap:clamp(20px,2.6vw,40px);padding:13px 20px}
 .hero-cta:hover{background:var(--paper);color:var(--ink)}
-.hero-cta i{font-style:normal;font-size:17px}
+.hero-cta i{font-style:normal;font-size:17px;line-height:1}
+.hero-btn svg{width:16px;height:16px;flex:none}
+.hero-btn:hover{background:var(--paper);color:var(--ink);border-color:var(--paper);transform:translateY(-2px)}
+.hero-btn-wa{background:#17784a;border-color:#17784a;color:#fff}
+.hero-btn-wa:hover{background:#0f5f3a;border-color:#0f5f3a;color:#fff}
+.hero-btn:focus-visible,.hero-cta:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .hero-scroll{display:flex;align-items:center;gap:12px;font:9.5px var(--latin);letter-spacing:.18em;color:rgba(255,255,255,.88)}
 .hero-scroll i{display:block;width:46px;height:1px;background:rgba(255,255,255,.55);animation:hero-cue 2.4s var(--ease) infinite}
 @keyframes hero-cue{0%{transform:scaleX(0);transform-origin:left;opacity:.2}45%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
@@ -521,9 +532,12 @@ html.lenis.lenis-stopped{overflow:hidden}
   .hero-title{font-size:18.8vw}
   .hero-index{font-size:10px}
   .hero-foot{flex-direction:column;align-items:flex-start;gap:16px;padding:16px 0 12px}
-  .hero-foot-copy{gap:14px 18px}
+  .hero-foot-copy{gap:14px 18px;width:100%;flex-direction:column;align-items:stretch}
   .hero-foot-copy p{max-width:250px;font-size:11px}
-  .hero-cta{padding:11px 16px;font-size:11px;gap:22px}
+  /* primary spans the column; the two secondaries share the line below it */
+  .hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  .hero-cta{grid-column:1/-1;width:100%;justify-content:space-between;padding:12px 18px;font-size:12px;gap:22px}
+  .hero-btn{min-height:44px;padding:0 12px;font-size:11.5px;gap:8px}
   .hero-scroll{display:none}
   .hero-spec{font-size:8.5px;gap:10px}
   .hero-spec ul{gap:12px}
@@ -694,13 +708,18 @@ html.cinema .scene::before{
   content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
   /* Lifted from .32 because the walls are no longer pale plaster: dark ink
      over walnut or felt needs a light ground under the copy. Slightly wider
-     than the text column, so the colour still reads around it. */
-  background:radial-gradient(100% 84% at 50% 48%,rgba(246,244,238,calc(var(--land) * .55 + .18)) 0%,rgba(246,244,238,calc(var(--land) * .3 + .1)) 58%,rgba(246,244,238,0) 88%);
+     than the text column, so the colour still reads around it.
+     The gradient itself is fixed and only its opacity follows --land, so the
+     veil is composited instead of being re-rasterised every scroll frame. */
+  background:radial-gradient(100% 84% at 50% 48%,rgba(246,244,238,.55) 0%,rgba(246,244,238,.30) 58%,rgba(246,244,238,0) 88%);
+  opacity:calc(.327 + var(--land) * .673);
+  will-change:opacity;
 }
 /* The dark halls go almost flat: the room survives as a silhouette and a
    strip of light, which is what a dim gallery at the end of the walk is. */
 html.cinema .scene[data-theme="dark"]::before{
   background:linear-gradient(180deg,rgba(9,10,9,.955),rgba(9,10,9,.94));
+  opacity:1;
 }
 html.cinema .scene-inner{
   position:relative;z-index:1;
@@ -764,8 +783,12 @@ html.cinema .hero-title{font-size:17vw;letter-spacing:-.065em;color:var(--ink);t
 html.cinema .hero-index{color:var(--muted-2);font-weight:600}
 html.cinema .hero-foot{border:0}
 html.cinema .hero-foot-copy p{color:var(--muted-2);font-weight:500}
-html.cinema .hero-cta{border-color:var(--ink);color:var(--ink);background:rgba(244,243,239,.5)}
+html.cinema .hero-cta{border-color:var(--ink);color:var(--ink);background:rgba(244,243,239,.82)}
 html.cinema .hero-cta:hover{background:var(--ink);color:var(--paper)}
+html.cinema .hero-btn{border-color:var(--ink);color:var(--ink);background:rgba(244,243,239,.82)}
+html.cinema .hero-btn:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+html.cinema .hero-btn-wa{background:#17784a;border-color:#17784a;color:#fff}
+html.cinema .hero-btn-wa:hover{background:#0f5f3a;border-color:#0f5f3a;color:#fff}
 html.cinema .hero-scroll{color:var(--muted-2);font-weight:600}
 html.cinema .hero-scroll i{background:var(--ink)}
 html.cinema .hero-spec{border-top-color:rgba(20,22,20,.28);color:var(--muted);font-size:10.5px;font-weight:600}
@@ -1144,7 +1167,9 @@ html.cinema .hero-index{
   padding:4px 10px;width:fit-content;
   box-shadow:0 4px 16px rgba(13,14,13,.12);
 }
-html.cinema .hero-cta{font-weight:600;background:rgba(244,243,239,.82)}
+html.cinema .hero-cta,html.cinema .hero-btn{font-weight:600}
+html.cinema .hero-cta,html.cinema .hero-btn-gallery{background:rgba(244,243,239,.82)}
+html.cinema .hero-btn-wa{background:#17784a;color:#fff}
 html.cinema .hero-title{font-weight:600}
 html.cinema .hero-title span{font-weight:500}
 html.cinema .display-heading{font-weight:600}
@@ -1286,6 +1311,37 @@ html.cinema .stagger-on [data-anim]{transition-delay:calc(260ms + var(--anim-ste
   html.cinema .glass-pane{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);background:rgba(255,255,255,.42)}
   html.cinema .scene[data-theme="dark"] .glass-pane{background:rgba(255,255,255,.10)}
 }
+/* --- phone performance -------------------------------------------------
+   The room is a full-screen WebGL canvas, so anything the compositor has to
+   blur or blend over it is redone on every moving frame. On phones the chrome
+   turns opaque instead of frosted, the film grain is dropped, and the landing
+   page skips the clip-path reveal: same composition, a fraction of the GPU. */
+@media (max-width:900px), (hover:none) and (pointer:coarse){
+  html.cinema .world-grain{display:none}
+  html.cinema .site-header,
+  html.cinema .site-header.scrolled,
+  html.cinema .site-footer,
+  html.cinema .floating-cta,
+  html.cinema .hero-cta,
+  html.cinema .hero-btn,
+  html.cinema .section-kicker>span,
+  html.cinema .visual-index,
+  html.cinema .visual-open,
+  html.cinema .glass-pane{
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+  html.cinema .site-header{background:rgba(244,243,239,.92)}
+  html.cinema .site-header.scrolled{background:rgba(244,243,239,.97)}
+  html.cinema.is-dark-station .site-header,
+  html.cinema.is-dark-station .site-header.scrolled{background:rgba(10,11,10,.9)}
+  html.cinema .site-footer{background:rgba(9,10,9,.86)}
+  html.cinema .glass-pane{background:rgba(255,255,255,.5)}
+  html.cinema .scene[data-theme="dark"] .glass-pane{background:rgba(255,255,255,.12)}
+  /* the inset reveal repaints the whole layer; the fade already carries it */
+  html.cinema .scene::after,
+  html.cinema .scene[data-theme="dark"]::after{clip-path:none}
+}
 /* The start button (شروع یک پروژه) sat small at the right edge of the hero
    and overlapped the spec strip by 10px. On phones it is now a full-width
    tap target below the copy, with clear space above the spec strip. */
@@ -1293,8 +1349,138 @@ html.cinema .stagger-on [data-anim]{transition-delay:calc(260ms + var(--anim-ste
   html.cinema .hero-foot{padding-bottom:14px}
   html.cinema .hero-foot-copy{width:100%;flex-direction:column;align-items:stretch;gap:12px}
   html.cinema .hero-foot-copy p{max-width:none}
-  html.cinema .hero-cta{width:100%;justify-content:space-between;padding:13px 18px;font-size:12px}
   html.cinema .hero-spec{margin-top:12px}
+}
+
+/* ==========================================================================
+   Gallery — full-screen paper overlay, editorial mosaic, dark viewer
+   ========================================================================== */
+.gallery{
+  position:fixed;inset:0;z-index:400;
+  display:flex;flex-direction:column;
+  background:var(--paper);color:var(--ink);
+  opacity:0;transition:opacity .45s var(--ease);
+}
+.gallery[hidden]{display:none}
+.gallery.is-open{opacity:1}
+.gallery-top{
+  flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;
+  height:clamp(60px,7vh,76px);padding:0 var(--pad);
+  border-bottom:1px solid var(--line);
+  background:rgba(244,243,239,.94);
+}
+.gallery-brand{display:flex;align-items:center;gap:14px;min-width:0}
+.gallery-brand img{width:112px;height:auto;max-height:34px;object-fit:contain}
+.gallery-brand-label{display:flex;align-items:baseline;gap:8px;padding-inline-start:14px;border-inline-start:1px solid var(--line);font-size:12px;font-weight:600;white-space:nowrap}
+.gallery-brand-label i{font:400 9.5px var(--latin);letter-spacing:.16em;font-style:normal;color:var(--muted)}
+.gallery-close,.viewer-close{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:40px;padding:0 16px;border:1px solid var(--line-strong);border-radius:60px;
+  background:transparent;color:inherit;font-size:11.5px;font-weight:600;cursor:pointer;
+  transition:background .4s var(--ease),color .4s var(--ease),border-color .4s var(--ease);
+}
+.gallery-close:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.gallery-close svg,.viewer-close svg{width:14px;height:14px;flex:none}
+
+.gallery-scroll{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.gallery-scroll:focus{outline:none}
+.gallery-inner{max-width:1680px;margin:0 auto;padding:clamp(28px,4.6vw,64px) var(--pad) clamp(56px,7vw,104px)}
+
+.gallery-intro{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr);gap:clamp(20px,4vw,64px);align-items:end;padding-bottom:clamp(24px,3.4vw,44px)}
+.gallery-kicker{display:flex;justify-content:space-between;gap:16px;margin:0 0 14px;font:600 10px var(--latin);letter-spacing:.16em;color:var(--muted);text-transform:uppercase}
+.gallery-kicker span:last-child{font-family:var(--font);letter-spacing:.04em}
+.gallery-title{margin:0;font-size:clamp(30px,5.4vw,80px);font-weight:600;line-height:1.25;letter-spacing:-.01em}
+.gallery-title em{display:block;font-style:normal;font-weight:300;color:var(--muted)}
+.gallery-intro-copy{display:flex;flex-direction:column;gap:16px;padding-bottom:6px}
+.gallery-intro-copy p{margin:0;font-size:clamp(12px,1vw,13.5px);line-height:2.1;color:var(--muted-2);max-width:44ch}
+.gallery-disclaimer{display:flex;align-items:flex-start;gap:10px;padding-top:14px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.gallery-disclaimer i{flex:none;width:6px;height:6px;margin-top:8px;border-radius:50%;background:#17784a}
+
+/* mosaic: explicit placement per tile, one composition from 900px up */
+.gallery-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:clamp(66px,5.3vw,102px);gap:clamp(10px,1.1vw,16px)}
+.gallery-item{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--paper-3);margin:0}
+.gallery-item:nth-child(1){grid-column:1/span 7;grid-row:1/span 5}
+.gallery-item:nth-child(2){grid-column:8/span 5;grid-row:1/span 5}
+.gallery-item:nth-child(3){grid-column:1/span 4;grid-row:6/span 4}
+.gallery-item:nth-child(4){grid-column:5/span 4;grid-row:6/span 4}
+.gallery-item:nth-child(5){grid-column:9/span 4;grid-row:6/span 4}
+.gallery-item:nth-child(6){grid-column:1/span 8;grid-row:10/span 4}
+.gallery-item:nth-child(7){grid-column:9/span 4;grid-row:10/span 4}
+.gallery-frame{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;background:none;overflow:hidden;color:#fff;text-align:start;cursor:zoom-in}
+.gallery-frame:focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+.gallery-frame img{width:100%;height:100%;object-fit:cover;transition:transform 1.2s var(--ease-out),opacity .6s var(--ease)}
+.gallery-item:nth-child(7) .gallery-frame img{object-position:50% 62%}
+.gallery-frame:hover img,.gallery-frame:focus-visible img{transform:scale(1.045)}
+.gallery-zoom{position:absolute;top:12px;inset-inline-start:12px;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:rgba(244,243,239,.94);color:var(--ink);opacity:0;transform:scale(.8);transition:opacity .4s var(--ease),transform .4s var(--ease-out)}
+.gallery-frame:hover .gallery-zoom,.gallery-frame:focus-visible .gallery-zoom{opacity:1;transform:none}
+.gallery-cap{position:absolute;inset-inline:0;bottom:0;display:flex;flex-direction:row-reverse;align-items:flex-end;justify-content:space-between;gap:14px;padding:clamp(14px,1.5vw,22px);background:linear-gradient(0deg,rgba(8,10,9,.82) 0%,rgba(8,10,9,.42) 52%,rgba(8,10,9,0) 100%);pointer-events:none}
+.gallery-num{font:500 10.5px var(--latin);letter-spacing:.14em;color:rgba(255,255,255,.78);line-height:1.8}
+.gallery-meta{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:start}
+.gallery-meta b{font-size:clamp(13px,1.15vw,16px);font-weight:600;line-height:1.5;color:#fff}
+.gallery-meta i{font-style:normal;font-size:10.5px;line-height:1.6;color:rgba(255,255,255,.8)}
+
+.gallery-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-top:clamp(36px,5vw,76px);padding-top:clamp(22px,3vw,36px);border-top:1px solid var(--line)}
+.gallery-foot h3{margin:0;font-size:clamp(22px,3vw,42px);font-weight:600;line-height:1.45}
+.gallery-foot h3 em{font-style:normal;font-weight:300;color:var(--muted)}
+.gallery-foot-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gallery-cta,.gallery-wa{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 22px;border-radius:60px;border:1px solid var(--ink);font-size:12.5px;font-weight:600;white-space:nowrap;transition:background .4s var(--ease),color .4s var(--ease),border-color .4s var(--ease),transform .4s var(--ease)}
+.gallery-cta{background:var(--ink);color:var(--paper);gap:clamp(20px,2.4vw,34px)}
+.gallery-cta:hover{background:#17784a;border-color:#17784a;color:#fff;transform:translateY(-2px)}
+.gallery-cta i{font-style:normal;font-size:17px;line-height:1}
+.gallery-wa{background:#17784a;border-color:#17784a;color:#fff}
+.gallery-wa:hover{background:#0f5f3a;border-color:#0f5f3a;transform:translateY(-2px)}
+.gallery-wa svg{width:16px;height:16px;flex:none}
+
+/* viewer: a dark room over the paper gallery */
+.gallery-viewer{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:#070807;color:var(--paper);opacity:0;transition:opacity .35s var(--ease)}
+.gallery-viewer[hidden]{display:none}
+.gallery-viewer.is-open{opacity:1}
+.viewer-top{flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px var(--pad);border-bottom:1px solid rgba(255,255,255,.1)}
+.viewer-count{font:500 11px var(--latin);letter-spacing:.18em;color:rgba(255,255,255,.72);font-variant-numeric:tabular-nums}
+.viewer-close{border-color:rgba(255,255,255,.34);color:var(--paper)}
+.viewer-close:hover{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.viewer-stage{position:relative;flex:1;min-height:0;display:grid;place-items:center;padding:clamp(14px,2.4vw,34px);touch-action:pan-y}
+.viewer-img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;opacity:0;transform:scale(.985);transition:opacity .45s var(--ease),transform .6s var(--ease-out);box-shadow:0 30px 90px rgba(0,0,0,.5);user-select:none;-webkit-user-drag:none}
+.viewer-img.is-loaded{opacity:1;transform:none}
+.viewer-bar{flex:none;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:clamp(14px,1.8vw,22px) var(--pad) clamp(16px,2.4vw,28px);border-top:1px solid rgba(255,255,255,.1)}
+.viewer-caption{display:flex;flex-direction:column;gap:5px;min-width:0}
+.viewer-cat{font:500 9.5px var(--latin);letter-spacing:.16em;color:rgba(255,255,255,.56);text-transform:uppercase}
+.viewer-title{margin:0;font-size:clamp(17px,1.9vw,26px);font-weight:500;line-height:1.5;color:var(--paper)}
+.viewer-note{margin:2px 0 0;font-size:10.5px;color:rgba(255,255,255,.5)}
+.viewer-nav{display:flex;gap:8px;flex:none}
+.viewer-nav button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid rgba(255,255,255,.3);border-radius:60px;background:transparent;color:var(--paper);font-size:12px;font-weight:500;cursor:pointer;transition:background .35s var(--ease),color .35s var(--ease),border-color .35s var(--ease)}
+.viewer-nav button:hover{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.viewer-nav i{font-style:normal;font-size:15px;line-height:1}
+body.gallery-open{overflow:hidden}
+
+@media(max-width:900px){
+  .gallery-top{height:60px;gap:10px}
+  .gallery-brand{gap:10px}
+  .gallery-brand img{width:92px}
+  .gallery-brand-label{padding-inline-start:10px;font-size:11px}
+  .gallery-brand-label i{display:none}
+  .gallery-close,.viewer-close{min-height:38px;padding:0 13px;font-size:11px}
+  .gallery-inner{padding-top:26px;padding-bottom:56px}
+  .gallery-intro{grid-template-columns:1fr;gap:16px}
+  .gallery-kicker{font-size:9px;letter-spacing:.12em}
+  .gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;gap:10px}
+  .gallery-item{grid-column:auto!important;grid-row:auto!important;aspect-ratio:1/1}
+  .gallery-item--wide{grid-column:1/-1!important;aspect-ratio:16/10}
+  .gallery-item--tall{grid-column:1/-1!important;aspect-ratio:4/5}
+  .gallery-zoom{display:none}
+  .gallery-cap{padding:12px}
+  .gallery-meta b{font-size:12.5px}
+  .gallery-meta i{font-size:9.5px}
+  .gallery-foot{flex-direction:column;align-items:stretch}
+  .gallery-foot-actions{display:grid;grid-template-columns:1fr;gap:8px;width:100%}
+  .gallery-cta,.gallery-wa{min-height:48px;padding:0 16px;font-size:11.5px}
+  .gallery-cta{justify-content:space-between}
+  .viewer-top{padding:10px 16px}
+  .viewer-stage{padding:10px 12px}
+  .viewer-bar{flex-direction:column;align-items:stretch;gap:12px;padding:12px 16px 16px}
+  .viewer-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .viewer-nav button{min-height:46px}
+  .viewer-note{display:none}
 }
 
 /* --- production: skip link, form messages, print ----------------------- */
@@ -1303,7 +1489,7 @@ html.cinema .stagger-on [data-anim]{transition-delay:calc(260ms + var(--anim-ste
 .form-error{grid-column:1/-1;margin:0;font-size:11px;line-height:1.9;color:#ffb9a8;font-weight:600}
 html.cinema .scene[data-theme="dark"] .form-error{background:rgba(120,20,10,.35);padding:6px 10px;width:fit-content;max-width:100%}
 @media print{
-  .world,.loader,.site-header,.journey-rail,.scroll-progress,.floating-cta,.mobile-menu,.journey-spacer,.marquee{display:none!important}
+  .world,.loader,.site-header,.journey-rail,.scroll-progress,.floating-cta,.mobile-menu,.journey-spacer,.marquee,.gallery{display:none!important}
   body{overflow:visible!important;background:#fff;color:#000}
   main{position:static!important;perspective:none!important}
   .scene{position:static!important;transform:none!important;opacity:1!important;visibility:visible!important;height:auto!important;page-break-inside:avoid;padding:24px 18px!important}
